@@ -114,9 +114,27 @@ _避免_：会话上下文、AuthUser（那是过滤器）
 主线程读取 UserContext 快照、异步线程恢复的 ThreadLocal 传递模式，SSE 长任务的标准姿势。
 _避免_：ThreadLocal 透传（未明确机制的说法）
 
-## 用户画像领域（原客户画像领域）
+**用户画像领域（原客户画像领域）**：
 
 > 现役模块为「用户画像（customer-profile，新用户转化）」，决策溯源见 `plans/customer-profile/customer-profile-interview.md`（Q1–Q28）。原 customer-profile-sales / customer-profile-ops 两模块已于 2026-08-26 废弃、2026-08-27 删除（git 历史可溯）。
+
+## 国际物流监控域（ehub，PRD：intl-after-sales-monitor-p1）
+
+**动作词表（Action Vocabulary）**：
+国际物流监控两侧比对的统一处置动作集合，共 9 项：物流赔偿、物流查询（轨迹查询）、商品补发、退款、重发、重派、放行、换渠道、修改地址。系统常量，两侧共用。
+_避免_：建议动作词表、操作类型（与规则侧旧枚举混淆）
+
+**建议动作（Suggested Action）**：
+AI 分析对单个监控订单给出的处置建议，从动作词表中多选；词表外输出视为解析失败。
+_避免_：AI 动作、处置建议（自由文本时代的说法）
+
+**售后命中标记（After-sales Hit Marker）**：
+同步 job 时点上一条监控数据命中的售后配置动作集合，以 JSON 快照（配置 ID + 动作 + 命中条件）落于监控表。
+_避免_：规则命中（口径含糊）、命中规则（倒装易与配置本身混淆）
+
+**AI 监控分析表（AI Monitor Analysis Table）**：
+国际物流监控场景专用的 AI 分析落库表，建在 tenant 库；每单仅最新一版，覆盖式写入；分析执行与查询接口归 ehub-ai-workbench 服务。决策溯源见 `plans/intl-after-sales-monitor-p1-interview.md`（Q18–Q21、Q28–Q36）与 `docs/adr/0001-intl-logistics-ai-analysis-migration.md`。
+_避免_：ai_task_progress 国际监控部分（已停写）
 
 **数据工具（Data Tool）**：
 下游 MCP 统计服务暴露的、面向单一业务问题的客户数据查询工具。v1 仅 1 个（新用户信息：`customer`+`customer_extend` 两表合并 + 消费状态字段）；统计口径归数据属主。
