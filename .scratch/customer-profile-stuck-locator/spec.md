@@ -5,6 +5,7 @@ Source PRD: `plans/customer-profile-stuck-locator-prd.md`（v1.6，2026-11-04）
 决策溯源: `plans/customer-profile-stuck-locator-interview.md`（D1–D27）
 Created: 2026-11-04
 Reviewed: 2026-11-04（全量交互式评审，结论见「评审结论」节）
+工单与契约: `issues/01–09-*.md`、并行声明桥梁 `contract.md`（前后端/跨工单冻结字段与路径）
 Workspace: 后端 `E:\Etailerhub-Workspace\ehub-ai-workbench`（子模块包名 `customerprofile`）/ 前端 `E:\Etailerhub-Workspace\ehub-web`（画像页 `src/views/ai/expert/customerProfile/`，`fulfillment.vue` 已存在）/ `ehub-ai-workbench-prd`（本 spec）
 
 ## Problem Statement
@@ -244,7 +245,7 @@ where pob.crt_time between :dayStart and :dayEnd
   - 调度时刻 **02:00**（评审确认），确保前一天数据已稳定；**v1 不做手动补跑入口**——「按用户重算」由指定客户分析接口承载。
   - **MQ 异步消费（会用）**：消费者按 `customerId` 逐条消费，**prefetch = 1**（评审确认「单次调用也走 MQ」，串行消费即可满足；并发度如需调整再议）；消费逻辑 = 聚合最近一天订单 → 组 `input_text`（纯文本 Markdown）→ 调 LLM → upsert 落库。
   - **幂等**：同一「业务日期」重复执行以覆盖式 upsert 覆盖上一次结果，不产生重复记录；同一轮内同一客户只处理一次。
-  - **MQ 可靠性**：消息发送失败需重试/记录待补发（可结合任务侧对账）；消费失败**重试 3 次后进 DLQ**（评审确认，沿用工程 RabbitMQ + 手动 ack + DLQ）；消费幂等由 upsert 保证。
+  - **MQ 可靠性**：消息发送失败需重试/记录待补发（可结合任务侧对账）；消费失败**重试 3 次后进 DLQ**（评审确认，沿用工程 RabbitMQ + 手动 ack + DLQ）；消费幂等由 upsert 保证。**消息体只承载 `customerId`**（2026-11-04 用户确认，不含 `source`/`bizDate`/`signals`）。
 - **不做按需刷新**：画像页查询只读已落库结果（每客户最新态，按 `upd_time` 判新）；v1 仅「指定客户分析」一个手动入口，经 MQ 消费，不在查询链路上同步调 LLM。
 - **队列命名**：`ehub.ai.stuckpoint`（评审确认，含 DLQ 同名后缀），沿用工程现有 RabbitMQ 命名风格。
 - **候选规模**：**不设上限，全量发 MQ**（评审确认）；候选 SQL 分批拉取，避免单次大结果集。
@@ -255,7 +256,7 @@ where pob.crt_time between :dayStart and :dayEnd
 
 - **卡点详情**：`GET /customer/stuck-point/{customerId}` → 该客户当前卡点记录（**每客户一条**，含 `stuck_types`、**直查来源表组装的时间节点轨迹**、**LLM 结论**（`risk_level` + `summary`（overviews/reading））+ **DB 直查的客户信息**与 **DB 直查的订单/采购展示字段**（最近付款时间/耗时/订单数/POD·要密数等，组装同画像详情））
 - **卡点分页列表**：`GET /customer/stuck-point/page` → 参数含 `stuckType`（命中类型筛选，`stuck_types` 包含匹配）/`riskLevel`/`customerId`/`timeRange`（按 `upd_time` 判定）/`page`/`size`；返回分页结果（每行 = 一个客户）。**v1 不支持按单号检索**（评审确认），仅按客户/类型/风险/时间范围筛选。
-- **指定客户分析接口（会用）**：`POST /customer/stuck-point/analyze` → 入参 `customerIds`（默认取最近一天业务日窗口）；**不直接调 LLM，只把客户 ID 投递到 MQ**，由异步消费者重算并 upsert，回复已受理/消息 ID。**单次调用也走 MQ**（评审确认）。
+- **指定客户分析接口（会用）**：`POST /customer/stuck-point/analyze` → 入参 `customerIds`（默认取最近一天业务日窗口）；**不直接调 LLM，只把 `customerId` 投递到 MQ**，由异步消费者重算并 upsert；**MQ 消息体仅 `customerId`**（后续 02/03 的候选与信号由消费端按来源表重算，不随消息传递），回执只表示已受理/被拒、**无异步回执、无消息 ID**（2026-11-04 用户确认）；**单次调用也走 MQ**（评审确认）。
   - 用途：前端「重新分析」——提示词调整后按客户调试重跑，无需等定时任务；也是 v1 唯一的人工重算入口。
   - 权限与限流：限内部运营/管理入口；**单批 50 个客户，触发频率不限**（评审确认）。
 - **补跑入口**：v1 **不提供**（评审确认）；如需按日期重算，由「指定客户分析」按客户逐个触发，或后续版本再加。
@@ -329,6 +330,8 @@ where pob.crt_time between :dayStart and :dayEnd
 | 候选规模 | **不设上限，全量发 MQ**；SQL 分批拉取 |
 | 列表时间筛选 | 按 `upd_time`（本次计算时间） |
 | 列表按单号检索 | **v1 不支持** |
+| MQ 消息体内容 | **仅 `customerId`**（2026-11-04 用户确认；`source`/`bizDate`/`signals` 由消费端推导或重算，不入消息体） |
+| 指定客户分析回执 | **无异步回执、无消息 ID**；只回已受理/被拒（2026-11-04 用户确认；前端只提示「分析中」，用户手动刷新） |
 | 历史追溯 | **接受 v1 只保证当前态 + `input_text` 存档**（不恢复 `evidence_json`/`timeline_json`，不新增审计表） |
 | 重新分析刷新 | **手动刷新按钮**，不轮询 |
 | GLOSSARY 术语 | **本次一并补录**（卡点记录 / 付款异常 / 履约异常 / 履约风险等级 / 履约异常概览） |
@@ -337,4 +340,5 @@ where pob.crt_time between :dayStart and :dayEnd
 - **LLM 输入边界**：只喂候选客户最近一天订单事实，不喂全量历史；不喂 PII，也不喂客户档案类字段（那些由 DB 直查）。输入格式为纯文本 Markdown（`input_text`），不是 JSON。
 - **SQL 风险**：候选 SQL 为「按天全量扫描 + distinct customer_id」，需确认 `orders_goods.order_id`、`purchase_order_batch_goods.batch_id/order_id` 等索引命中；量大时分批执行。原 TAPD 评论 2 三条 SQL 的 `GROUP BY` / `FORCE INDEX` 风险**不再影响筛客**，仅在其作为聚合输入字段参考时留意。
 - **DDL 变更留痕（2026-11-04，与用户确认）**：卡点表删除 `risk_status`、`timeline_json`、`evidence_json`、`biz_date` 四列，`input_text` 由 `longtext` 改为 `text`，并**取消逻辑删除**（移除 `is_del`）。替代口径：降级态由失败面 `run_failed`/`run_error`/`fail_count` 表达（结论列保留上次成功态）；时间节点轨迹与判定依据由详情查询直查来源表组装；候选取数窗 `bizDate` 仅作入参/MQ 消息体（不落本表），列表时间范围筛选改按 `upd_time`。
+- **MQ 消息体与回执（2026-11-04 用户确认）**：MQ 消息体**仅 `customerId`**（不含 `source`/`bizDate`/`signals`）——候选与命中信号由消费端按来源表重算，分析窗口按当前日期推导前一自然日；指定客户分析接口**无异步回执、无消息 ID**，只返回已受理/被拒，前端仅提示「分析中」，用户手动刷新拉取结论。
 - **画像域先例复用**：整包 JSON（`profile_json`）+ 查询投影列（`lead_quality`…）、文本域容错解析（`reading`/`strategy` 解析失败仅告警不阻断）、`model`/`input_token`/`output_token` 审计命名、RabbitMQ 手动 ack + DLQ——新模块对齐这些既有模式（`input_text` 命名对齐 `ai_monitor_intl_logistics_analysis`）。
