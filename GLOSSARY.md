@@ -118,6 +118,28 @@ _避免_：ThreadLocal 透传（未明确机制的说法）
 
 > 现役模块为「用户画像（customer-profile，新用户转化）」，决策溯源见 `plans/customer-profile/customer-profile-interview.md`（Q1–Q28）。原 customer-profile-sales / customer-profile-ops 两模块已于 2026-08-26 废弃、2026-08-27 删除（git 历史可溯）。
 
+## 客户卡点定位域（ehub，spec：customer-profile-stuck-locator）
+
+**卡点记录（Stuck Point）**：
+客户在**采购端履约链路**上的异常快照，对应表 `ai_customer_stuck_point`；粒度 = **每客户一条**，命中「付款异常 / 履约异常」任一即入表，按 `customer_id` 覆盖式 upsert 只留最新态。记录本身只承载候选信号聚合的结果与 LLM 结论，订单/采购事实不落本表（展示与追溯直查来源表）。
+_避免_：异常清单（异常由 LLM 判定，信号只负责入池）、卡点表（泛指，不指代表名）、客户卡点（易与画像池记录混淆）
+
+**付款异常（Payment Stuck）**：
+客户已付款，但采购端**无有效采购记录**（交易号 `third_order_id` 为 null 或 < 10000000000000），或采购响应时效超过阈值。对应信号 A。判定以候选 SQL 命中为前提，是否确认为异常由 LLM 结合订单上下文判断。
+_避免_：未下单异常（口径宽泛）、付款失败（那是支付链路问题，非采购响应问题）
+
+**履约异常（Fulfillment Stuck）**：
+采购已下单，但**未付款**或**付款超时**（> 30 分钟），辅以「订单创建 → 采购下单 > 30 分钟」的超时下单信号。对应信号 B。
+_避免_：未进入付款成功/取消终态（旧表述，口径含糊）、超时未付款（只覆盖一段）
+
+**履约风险等级（Fulfillment Risk Level）**：
+LLM 对单个客户采购端履约风险给出的分级结论，枚举 `HIGH / MEDIUM / LOW / NONE`（中文「高/中/低/无」，对齐画像域中文枚举习惯），落库于 `risk_level` 单列，用于列表筛选与着色。
+_避免_：风险分（非数值）、卡点等级（那是候选信号强度，不是 LLM 结论）
+
+**履约异常概览（Fulfillment Stuck Overview）**：
+LLM 对单个客户输出的**最相关的 1–5 条**风险因子集合，每条含 `factor`（因子名）/ `detail`（量化事实）/ `reason`（可选成因），整包序列化进 `summary`（json）。因子只能取自候选信号与订单/采购事实，不得虚构。
+_避免_：异常原因（那是人工判断）、概览列表（未指明条数与字段结构）
+
 ## 国际物流监控域（ehub，PRD：intl-after-sales-monitor-p1）
 
 **动作词表（Action Vocabulary）**：

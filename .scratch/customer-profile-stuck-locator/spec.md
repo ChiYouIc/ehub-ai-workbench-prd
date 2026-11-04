@@ -4,7 +4,8 @@ Status: ready-for-agent
 Source PRD: `plans/customer-profile-stuck-locator-prd.md`（v1.6，2026-11-04）
 决策溯源: `plans/customer-profile-stuck-locator-interview.md`（D1–D27）
 Created: 2026-11-04
-Workspace: 后端 `ehub-dev/ehub-ai-workbench`（模块目录待用户提供）/ 前端 `ehub-web`（画像页目录待用户提供）/ `ehub-ai-workbench-prd`（本 spec）
+Reviewed: 2026-11-04（全量交互式评审，结论见「评审结论」节）
+Workspace: 后端 `E:\Etailerhub-Workspace\ehub-ai-workbench`（子模块包名 `customerprofile`）/ 前端 `E:\Etailerhub-Workspace\ehub-web`（画像页 `src/views/ai/expert/customerProfile/`，`fulfillment.vue` 已存在）/ `ehub-ai-workbench-prd`（本 spec）
 
 ## Problem Statement
 
@@ -16,16 +17,16 @@ Workspace: 后端 `ehub-dev/ehub-ai-workbench`（模块目录待用户提供）/
 
 在 `ehub-ai-workbench` 新增「客户卡点定位」子模块，核心链路为**筛客户 → 聚合最近一天订单 → LLM 履约风险分析 → 落库**：
 1. **筛候选客户**：执行用户提供的两条 SQL（SQL-A/SQL-B），取 `distinct customer_id` 的并集作为候选客户集合；30 分钟两段阈值仅在 SQL-B 中作为命中条件之一，**超时≠异常结论**。
-2. **聚合 LLM 输入**：按候选客户逐个拉取**该客户最近一天（近 24h）**的订单信息，组装为**纯文本 Markdown 上下文**（不是 JSON）。
-3. **LLM 分析**：对每个客户输出**履约风险等级 + 最相关的 3-5 条「履约异常概览」因子 + 简短线索速读**，并记录 model/token 审计；失败走降级。客户信息（转化阶段/DS经验/预算/月订单量/细分市场/最近登录等）**不喂 LLM**，由 DB 直查。
-4. **落库与展示**：写入独立表 `ai_customer_stuck_point`（**粒度 = 每客户一条**，覆盖式 upsert by `customer_id`；命中付款/履约任一即入表，`stuck_types` 记类型集合），提供「按客户查卡点详情」与「分页列表」两个查询接口。`ehub-web` 现有用户画像页（`views/ai/expert/customerProfile/`）用**已有 `fulfillment.vue`** 把付款异常与履约异常合并在同一列表展示（不做多 tab 页签），以「异常类型」列区分并支持筛选，明细可下钻时间节点轨迹与 LLM 风险结论。
+2. **聚合 LLM 输入**：按候选客户逐个拉取**该客户最近一天（业务日自然日）**的订单信息，组装为**纯文本 Markdown 上下文**（不是 JSON）。
+3. **LLM 分析**：对每个客户输出**履约风险等级 + 最相关的「履约异常概览」因子（1–5 条）+ 简短线索速读**，并记录 model/token 审计；失败走降级。客户信息（转化阶段/DS经验/预算/月订单量/细分市场/最近登录等）**不喂 LLM**，由 DB 直查。
+4. **落库与展示**：写入独立表 `ai_customer_stuck_point`（**粒度 = 每客户一条**，覆盖式 upsert by `customer_id`；命中付款/履约任一即入表，`stuck_types` 记类型集合），提供「按客户查卡点详情」「分页列表」两个查询接口，以及「指定客户分析」按客户重算（单次调用也走 MQ，v1 唯一人工入口）。`ehub-web`（`E:\Etailerhub-Workspace\ehub-web`）现有用户画像页（`src/views/ai/expert/customerProfile/`）用**已有 `fulfillment.vue`** 把付款异常与履约异常合并在同一列表展示（不做多 tab 页签），以「异常类型」列区分并支持筛选，明细可下钻时间节点轨迹与 LLM 风险结论。
 
 **异常建模**：统一抽象为「**客户**卡点记录」——付款异常（客户已付款，且无采购记录或采购时效 >30min）与履约异常（采购已下单，但未付款或付款超时 >30min）两种类型；**表粒度 = 每客户一条**，命中任一即入表，`stuck_types` 记类型集合，按 `customer_id` 覆盖式 upsert；**是否确认为异常由 LLM 结合最近一天订单上下文判定**（信号只负责入池）。
 
 ## User Stories
 
 1. As a 采购运营, I want 在用户画像页看到指定客户的付款异常与履约异常记录, so that 我能判断该客户是否付款后采购未下单、或下单后采购未付款
-2. As a 采购运营, I want 看到 LLM 给出的该客户**履约风险等级 + 最相关的 3-5 条「履约异常概览」因子 + 简短线索速读**, so that 我能直接判断而非自行翻表
+2. As a 采购运营, I want 看到 LLM 给出的该客户**履约风险等级 + 最相关的 1-5 条「履约异常概览」因子 + 简短线索速读**, so that 我能直接判断而非自行翻表
 3. As a 采购运营, I want 看到付款/履约异常的时间节点轨迹（付款/下单/生成工单/采购付款/业务确认/备注）, so that 我能定位卡点发生在哪一环
 4. As a 采购运营, I want 按异常类型（付款异常/履约异常）筛选客户, so that 我能批量定位异常客户
 5. As a 采购运营, I want 看到异常涉及的交易号/订单号/客户 ID, so that 我能跳转下游系统核实
@@ -41,7 +42,7 @@ Workspace: 后端 `ehub-dev/ehub-ai-workbench`（模块目录待用户提供）/
 
 ### 模块与分层
 
-- 后端在 `ehub-ai-workbench` 新增独立子模块（包名待用户提供），沿用现有 `analysis/<module>` 分层：controller / service / schedule(如需) / external 只读实体与 Mapper。
+- 后端在 `ehub-ai-workbench` 新增独立子模块，包名 **`customerprofile`**（与画像域同层，用户已确认），沿用现有 `analysis/<module>` 分层：controller / service / schedule(如需) / external 只读实体与 Mapper。
 - 数据源分两类：
   - **本服务库**（写）：卡点表 `ai_customer_stuck_point`
   - **tenant 库**（只读，`@DS("tenant")`）：`orders`、`orders_goods`、`purchase_order_batch`、`purchase_order_batch_goods`（筛客 + 聚合主表）；`purchase_after_sales_trade`、`orders_remark`（辅助特征，非筛客条件）
@@ -50,20 +51,20 @@ Workspace: 后端 `ehub-dev/ehub-ai-workbench`（模块目录待用户提供）/
 ### 卡点表结构（最终，粒度 = 每客户一条）
 
 - **表粒度 = 每客户一条**（键：`customer_id` UNIQUE），客户命中「付款异常 / 履约异常」两段时任一即入表；**不做** `(customer_id, stuck_type)` 双行。
-- `stuck_types` varchar(16)（客户级多值：`PAYMENT_STUCK,FULFILLMENT_STUCK` 逗号分隔，列表按包含筛选）；订单/采购/工单等**事实**并入 `evidence_json`，不设单列。
+- `stuck_types` varchar(16)（客户级多值：`PAYMENT_STUCK,FULFILLMENT_STUCK` 逗号分隔，列表按包含筛选）；订单/采购/工单等**事实不落本表**——展示与追溯所需事实由查询**直查来源表**组装，不列在本表。
 - **不设客户级冗余展示列**（最近付款时间/耗时/订单数/POD·要密数/工单类型集合等）：展示时由列表查询**直查来源表**（`orders`/`orders_goods`/`purchase_order_batch`/…）按需组装，避免回写冗余、也不会涉及复杂查询（量小、按页查）。
 - **LLM 结论列**：
   - **查询字段单独建列**：`risk_level`（HIGH / MEDIUM / LOW / NONE，列表筛选/着色）、`stuck_types`（见上，类型筛选）
-  - **其余整包入 `summary`（json）**：`overviews`（3-5 条概览因子）、`reading`（简短线索速读）等 LLM 其余输出全部序列化进 `summary`；前端「履约异常概览/线索速读」从 `summary` 解析（解析失败仅告警，不阻断）
-  - `risk_status`（结论状态：ANALYZED / FALLBACK）
-- 轨迹列：`timeline_json`（时间节点轨迹 JSON：下单/工单/付款/确认 + 备注摘要）
-- 判定依据：`evidence_json`（候选信号与判定用到的关键原始数据快照，便于追溯）
-- 业务日期：`biz_date`（候选信号所属日；补跑入口按它触发）
-- **计量审计**（对齐 `ai_monitor_intl_logistics_analysis`：`input_text` + token 三件套）：`input_text`（LLM 输入存档：该客户最近一天订单聚合，**纯文本 Markdown**）、`model`、`input_token`、`output_token`
+  - **其余整包入 `summary`（json）**：`overviews`（1-5 条概览因子）、`reading`（简短线索速读）等 LLM 其余输出全部序列化进 `summary`；前端「履约异常概览/线索速读」从 `summary` 解析（解析失败仅告警，不阻断）
+  - **结论状态不设独立列**：LLM 降级态由失败面 `run_failed`/`run_error`/`fail_count` 表达（结论列保持上一次成功态，清空即视为本次未产出结论）
+- **时间节点轨迹与判定依据不落本表**：时间节点轨迹（下单/工单/付款/采购付款/确认/备注摘要）与判定依据（候选信号 + 关键原始数据快照）均在**详情/审计查询时直查来源表**（`orders`/`orders_goods`/`purchase_order_batch`/`orders_remark` 等）组装，与「展示字段直查来源表」同模式。
+- **候选信号所属日不落本表**：候选取数窗的 `bizDate` 仅作候选 SQL 的取数窗口参数（只入 MQ 消息体）；列表时间范围筛选按 `upd_time` 判定。
+- **计量审计**（对齐 `ai_monitor_intl_logistics_analysis`：`input_text` + token 三件套）：`input_text`（LLM 输入存档：该客户最近一天订单聚合，**纯文本 Markdown**，`text` 类型）、`model`、`input_token`、`output_token`
 - **客户信息不入卡点表/LLM**：转化阶段、DS 经验、周广告预算、月订单量、细分市场、最近登录等**由 DB 直查**，查询详情时按 `customer_id` 关联 `customer`/`customer_extend` 组装（与画像详情同模式），LLM 与 `input_text` 均不含这些字段。
 - 控制面：`run_state`（IDLE/RUNNING，行级抢占）、`run_failed`、`run_error`、`fail_count`
 - 审计：`crt_time` / `upd_time` / `upd_user` / `upd_name`（沿用画像域命名与快照回填模式）
-- 索引：`uk_customer(customer_id)`（覆盖式 upsert 键）、`idx_types(stuck_types, biz_date)`（类型筛选）、`idx_level_time(risk_level, biz_date, upd_time)`、`idx_fail(run_failed, fail_count)`
+- 索引：`uk_customer(customer_id)`（覆盖式 upsert 键）、`idx_types(stuck_types, upd_time)`（类型筛选）、`idx_level_time(risk_level, upd_time)`（风险等级筛选 + 最近分析在前）、`idx_fail(run_failed, fail_count)`
+- **不使用逻辑删除**：表内不设 `is_del`，删除语义由物理删除或覆盖式 upsert 承担。
 
 **最终建表结构（粒度 = 每客户一条，对齐画像域/监控域 DDL 约定）**：
 ```sql
@@ -73,20 +74,15 @@ CREATE TABLE `ai_customer_stuck_point` (
     `stuck_types`       varchar(16)  NOT NULL DEFAULT 'PAYMENT_STUCK,FULFILLMENT_STUCK' COMMENT '命中卡点类型集合：PAYMENT_STUCK / FULFILLMENT_STUCK（逗号分隔，列表筛选）',
     -- LLM 数据面：查询字段单独建列，其余整包入 summary
     `risk_level`        varchar(8)   DEFAULT NULL COMMENT '履约风险等级（查询字段）：HIGH / MEDIUM / LOW / NONE',
-    `summary`           json         DEFAULT NULL COMMENT 'LLM 其余输出整包：overviews(3-5条概览因子)/reading(简短线索速读)等',
-    `risk_status`       varchar(16)  NOT NULL DEFAULT 'ANALYZED' COMMENT '结论状态：ANALYZED / FALLBACK',
-    `timeline_json`     json         DEFAULT NULL COMMENT '时间节点轨迹（客户级聚合）：下单/工单/付款/确认 + 备注摘要',
-    -- 判定依据
-    `evidence_json`     json         DEFAULT NULL COMMENT '判定依据：候选信号 + 该客户订单/采购/工单事实快照',
-    `biz_date`          date         NOT NULL COMMENT '业务日期（候选信号所属日，补跑可指定）',
-    -- 失败面（失败仅回写此区）
+    `summary`           json         DEFAULT NULL COMMENT 'LLM 其余输出整包：overviews(1-5条概览因子)/reading(简短线索速读)等',
+    -- 失败面（失败仅回写此区；降级态由失败面表达，结论列保持上一次成功态）
     `run_failed`        tinyint      NOT NULL DEFAULT 0 COMMENT '最近一次失败：0成功 1失败',
     `run_error`         varchar(500) DEFAULT NULL COMMENT '失败原因摘要',
     `fail_count`        int          NOT NULL DEFAULT 0 COMMENT '连续失败计数（成功清零，超阈值熔断）',
     -- 控制面（行级抢占）
     `run_state`         varchar(16)  NOT NULL DEFAULT 'IDLE' COMMENT 'IDLE / RUNNING：单语句原子 UPDATE 抢占',
     -- 计量审计（对齐 ai_monitor_intl_logistics_analysis：input_text + token 三件套）
-    `input_text`        longtext     DEFAULT NULL COMMENT 'LLM 输入存档：该客户最近一天订单聚合（纯文本 Markdown）',
+    `input_text`        text         DEFAULT NULL COMMENT 'LLM 输入存档：该客户最近一天订单聚合（纯文本 Markdown）',
     `model`             varchar(64)  DEFAULT NULL COMMENT '分析所用模型',
     `input_token`       bigint       DEFAULT NULL COMMENT '输入 token',
     `output_token`      bigint       DEFAULT NULL COMMENT '输出 token',
@@ -99,11 +95,10 @@ CREATE TABLE `ai_customer_stuck_point` (
     `upd_user`          varchar(64)  DEFAULT NULL COMMENT '更新人id（异步落库 UserContext 快照回填）',
     `upd_name`          varchar(64)  DEFAULT NULL COMMENT '更新人姓名',
     `upd_host`          varchar(64)  DEFAULT NULL COMMENT '更新主机',
-    `is_del`            tinyint      NOT NULL DEFAULT 0 COMMENT '逻辑删除：0未删，1已删',
     PRIMARY KEY (`id`),
     UNIQUE KEY `uk_customer` (`customer_id`) COMMENT '覆盖式 upsert 键：每客户只留最新',
-    KEY `idx_types` (`stuck_types`, `biz_date`) COMMENT '命中类型筛选 + 业务日期',
-    KEY `idx_level_time` (`risk_level`, `biz_date`, `upd_time`) COMMENT '列表筛选（风险等级 + 业务日期 + 最近分析在前）',
+    KEY `idx_types` (`stuck_types`, `upd_time`) COMMENT '命中类型筛选',
+    KEY `idx_level_time` (`risk_level`, `upd_time`) COMMENT '列表筛选（风险等级 + 最近分析在前）',
     KEY `idx_fail` (`run_failed`, `fail_count`) COMMENT '失败面观测与对账'
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='AI 客户卡点记录（每客户最新一条，含付款/履约异常与 LLM 风险结论）';
 ```
@@ -120,8 +115,9 @@ from tenant_100.orders o
 where o.crt_time between :dayStart and :dayEnd
   and (og.third_order_id is null or og.third_order_id < 10000000000000);
 ```
-- 命中条件：交易号 `og.third_order_id` 为 `null` 或 `< 10000000000000`（未生成正式采购单/虚拟号）——即**无有效采购记录**。
+- 命中条件：交易号 `og.third_order_id` 为 `null` 或 `< 10000000000000`（未生成正式采购单/虚拟号）——即**无有效采购记录**。阈值 `10000000000000` 为 **v1 硬编码常量**（评审确认），不设配置项。
 - 扫描对象：`o.crt_time`（订单创建时间）落在当天窗口。
+- **窗口 = 前一自然日 00:00:00 ~ 23:59:59，左闭右开 `[dayStart, dayEnd)`**（评审确认：候选窗口只有 24 小时；原「近 60 天」作废）。
 
 **SQL-B（信号 B：采购下单未付款或超时付款）**（`purchase_order_batch` INNER JOIN `purchase_order_batch_goods` INNER JOIN `orders`）：
 ```sql
@@ -143,11 +139,11 @@ where pob.crt_time between :dayStart and :dayEnd
 - 信号语义对齐业务：**「无采购记录，或采购时效 > 30min」任一即入候选**——SQL-A 覆盖「无采购记录」，SQL-B 覆盖「采购时效 > 30min（超时下单/超时付款）」与「下单后未付款」。
 - 两条 SQL 均自然 `distinct customer_id`，不依赖应用层去重。
 - 工程实现：直接读取**采购系统数据库**（SQL 中的 `tenant_100` 即该库的 schema 名称，与租户无关）；按现有 `external/<source>` 只读直连模式落地。
-- 参数化：`dayStart`/`dayEnd` 由调度传入（建议左闭右开），禁止硬编码日期。
+- 参数化：`dayStart`/`dayEnd` 由调度传入，左闭右开 `[dayStart, dayEnd)`，禁止硬编码日期；两段 `30min` 阈值与 `third_order_id` 阈值同为 v1 硬编码常量（评审确认）。
 
 ### 最近一天订单聚合（第二步：构造 LLM 输入）
 
-对候选客户集合，逐个拉取**该客户最近一天（近 24h，含窗口边界当天）**的订单信息并聚合。即每个候选客户产出一个独立的 LLM 输入上下文（**纯文本 Markdown**，不跨客户合并）。
+对候选客户集合，逐个拉取**该客户最近一天（业务日自然日 00:00:00 ~ 23:59:59，评审确认）**的订单信息并聚合。即每个候选客户产出一个独立的 LLM 输入上下文（**纯文本 Markdown**，不跨客户合并）。
 
 **输入内容（会用）**：
 - 客户标识：`customer_id`（及平台标识，不含 PII）
@@ -159,8 +155,8 @@ where pob.crt_time between :dayStart and :dayEnd
 - 候选信号摘要：命中信号 A/B、对应时间差
 
 **组装约束**：
-- 时间窗固定「最近一天」，窗口起点 = 当前计算时刻 - 24h（含起点当天），只取落在窗口内的订单；窗口外订单不喂 LLM、不参与本次结论。
-- 按客户聚合、按订单/事件排序；单客户输入超出模型上下文上限时按「最近优先」裁剪并在 `input_text` 顶部记录裁剪标记（裁剪策略实现前与用户确认）。
+- 时间窗固定「最近一天」= **业务日自然日 00:00:00 ~ 23:59:59**（评审确认），只取落在窗口内的订单；窗口外订单不喂 LLM、不参与本次结论。
+- 按客户聚合、按订单/事件排序；单客户输入须按**字节预算 60000 字节**裁剪（评审确认，`text` 上限 65,535 字节留余量），超出时按「最近优先」截断并在 `input_text` 顶部记录裁剪标记；截断须落在字符边界（utf8mb4 中文 3 字节/字），不得截出半个字符。
 - **上下文格式 = 纯文本 Markdown（会用）**：直接以 Markdown 文本（标题 + 列表/表格）提交给 LLM，**不使用 JSON**；字段名与单位在文本中固定书写（分钟、ISO 时间），保证可读与可复现。
 - **LLM 输出结构需稳定可解析**（字段名与单位固定），便于后端解析入库。
 
@@ -169,7 +165,7 @@ where pob.crt_time between :dayStart and :dayEnd
 # 客户采购端履约风险分析
 
 - 客户ID: 123456
-- 分析窗口: 2026-11-03 17:00:00 ~ 2026-11-04 17:00:00
+- 分析窗口: 2026-11-03 00:00:00 ~ 2026-11-03 23:59:59（业务日自然日）
 - 命中候选信号: A（付款后无有效采购记录）、B（采购下单未付款/超时）
 
 ## 订单 1
@@ -200,10 +196,11 @@ where pob.crt_time between :dayStart and :dayEnd
 ### LLM 履约风险分析（第三步）
 
 - 调用形态：**「定时任务 → MQ → 消费者」三段式**（会用）——定时任务每天只负责跑候选客户 ID 并发 MQ；**异步消费者**逐客户：聚合最近一天订单 → 组 `input_text` → 调 LLM → upsert 落库；单客户一次调用，**请求体为该客户的纯文本 Markdown 上下文**，返回结构化结论（JSON）。不再由定时任务在进程内串行调 LLM。
-- **消费者复用**：以下三种触发**共用同一消费者**（计算链路一致，仅入口不同）——① 每日定时任务扫出的候选客户；② 指定客户分析接口；③ 手动补跑指定日期（补跑同样先发 MQ）。
-- 提示目标（会用）：评估该客户**在采购端的履约风险**——采购是否及时响应并下单、是否及时完成采购付款、是否可能影响供应商发货；输出**履约风险等级 + 最相关的 3-5 条「履约异常概览」因子 + 简短线索速读**。
-- **提示词形态**：system 只给角色/输出格式约束，user 消息**仅放纯文本 Markdown 客户上下文**（上下文即输入本体，落库为 `input_text`，不再做 JSON 包装）；**不喂客户档案/问卷类信息**（那些由 DB 直查展示）。
-- **结构化输出 schema（会用，2026-11-04 重估；实现前最终确认）**：
+- **消费者复用**：以下两种触发**共用同一消费者**（计算链路一致，仅入口不同）——① 每日定时任务扫出的候选客户；② 指定客户分析接口（「按客户调用」，单次调用也走 MQ，不进程内直调 LLM，评审确认）。**v1 不做按日期补跑入口**（评审确认：只留按客户调用能力）。
+- 提示目标（会用）：评估该客户**在采购端的履约风险**——采购是否及时响应并下单、是否及时完成采购付款、是否可能影响供应商发货；输出**履约风险等级 + 最相关的概览因子 + 简短线索速读**。
+- **提示词形态**：system 只给角色/输出格式约束，user 消息**仅放纯文本 Markdown 客户上下文**（上下文即输入本体，落库为 `input_text`，不再做 JSON 包装）；**不喂客户档案/问卷类信息**（那些由 DB 直查展示）。**提示词模板实现期评审定稿，v1 先按 spec 建议编写**（评审确认）。
+- **模型**：沿用工程现有默认模型，不为本模块单独选型（评审确认）。
+- **结构化输出 schema（会用，2026-11-04 评审确认：`overviews` 放宽为 1–5 条）**：
 ```json
 {
   "riskLevel": "高 | 中 | 低 | 无",
@@ -229,45 +226,47 @@ where pob.crt_time between :dayStart and :dayEnd
 > **落库拆分规则**：`riskLevel` → 单列 `risk_level`（查询字段，映射 `HIGH/MEDIUM/LOW/NONE`）；`overviews` + `reading` + 其余字段 → 整包序列化进 **`summary`（json）**（唯一事实源）。
 - **字段语义与UI映射（会用）**：
   - `riskLevel`：枚举**中文**「高/中/低/无」（对齐画像域 `leadQuality`/`intentHeat` 中文枚举习惯，前端着色）；落库投影时映射 `HIGH/MEDIUM/LOW/NONE`
-  - `overviews`：**最多 5 条、最少 3 条**（不足则按规则补足或如实减少，实现前确认），按相关度降序；每条 `factor`=因子名（简短中文）、`detail`=量化/关键事实、`reason`=成因（可选）；对应「履约异常概览」卡片（如 `factor=POD定制·业务购缓 / detail=超30min订单占比: 86%, 样本 43 单 / reason=换采多·业务付款慢`）
+  - `overviews`：**最多 5 条、最少 1 条**（评审确认放宽下限，v1 对 <3 或 >5 **不做特殊补足/裁剪处理**，如实写入并在解析告警中记录条数）；按相关度降序；每条 `factor`=因子名（简短中文）、`detail`=量化/关键事实、`reason`=成因（可选）；对应「履约异常概览」卡片（如 `factor=POD定制·业务购缓 / detail=超30min订单占比: 86%, 样本 43 单 / reason=换采多·业务付款慢`）
   - `reading`：**简短**线索速读，≤300 字，采购端视角；对应详情页「线索速读」卡片
   - **落库**：`overviews`/`reading` 不单独建列，整包入 **`summary`（json）**；仅 `riskLevel` → 单列 `risk_level`（另有 `stuck_types` 由库侧写入，非 LLM 输出）
   - **不输出**客户信息（转化阶段/DS经验/预算/细分市场/最近登录等）——DB 直查
-- **因子来源（会用）**：`factor` 只能取自输入的候选信号与订单/采购事实（付款超时、换采、POD 定制、要密、业务确认、异常工单等），不得虚构；常见因子映射实现时定。
-- **降级**：LLM 超时/失败/输出不可解析时，落 `risk_status=FALLBACK`，结论列留空但保留候选信号与订单快照，列表仍可展示，不阻断任务；**不覆盖上一次成功结论**（沿用画像域 `success=false` 只回写 run_* 状态模式）。
+- **因子来源（会用）**：`factor` 只能取自输入的候选信号与订单/采购事实（付款超时、换采、POD 定制、要密、业务确认、异常工单等），不得虚构；**常见因子枚举映射实现期定表**（评审确认），v1 解析侧只做非空与长度校验。
+- **降级**：LLM 超时/失败/输出不可解析时，回写失败面 `run_failed=1` + `run_error` + `fail_count` 累加，**不覆盖上一次成功结论**（`risk_level`/`summary` 保持原值，清空即视为本次未产出结论），列表仍可展示，不阻断任务（沿用画像域 `success=false` 只回写 run_* 状态模式）。
 - **请求体**：`input_text` 原文（纯文本 Markdown，非 JSON）作为 LLM 输入直传；模型侧不再要求额外的结构化包装。
-- **审计**：记录 `model` / `input_token` / `output_token`（对齐画像域；如需成本/追踪再补 `cost`/`trace_id`，工程现状未启用）。
+- **审计**：记录 `model` / `input_token` / `output_token`；**v1 不扩展 `cost` / `trace_id`**（评审确认，工程现状未启用）。
 - **时区**：统一按库内存放时间（`LocalDateTime`），窗口比较在同一时区下进行；不做跨时区换算（海外备货订单的展示时间沿用库内原值）。
-- **候选信号取数窗**：候选信号取近 60 天（参数化；值待确认）；**喂 LLM 的订单固定取候选客户最近一天（近 24h）**，窗口外不重复计算、不删除（保留最新态）。
+- **候选信号取数窗**：**候选窗口 = 前一自然日 24h**（评审确认，原「近 60 天」作废）；**喂 LLM 的订单固定取候选客户最近一天（业务日自然日）**，窗口外不重复计算、不删除（保留最新态）。
 
 ### 触发与调度
 
-- **定时任务按天跑（会用）**：每天**凌晨**跑一次，扫**前一天**的候选客户。窗口 = 前一天 00:00:00 至 23:59:59（建议左闭右开 `[dayStart, dayEnd)`）。
-  - 定时任务**只做两件事**：① 用候选 SQL-A/B 扫前一天的 `o.crt_time` / `pob.crt_time` 产候选客户；② 逐客户发 MQ 消息（消息体含 `customerId` / 业务日期 / 信号标记 / 触发来源），**不做 LLM 调用与落库**。
-  - 调度时刻在**凌晨**（建议 01:00 前后，具体时刻实现时定），确保前一天数据已稳定；任务需支持手动补跑指定日期（补跑入口同链路，先发 MQ）。
-  - **MQ 异步消费（会用）**：消费者按 `customerId` 逐条消费，串行或按并发度受控消费；消费逻辑 = 聚合最近一天订单 → 组 `input_text`（纯文本 Markdown）→ 调 LLM → upsert 落库。
+- **定时任务按天跑（会用）**：每天 **02:00** 跑一次，扫**前一天**的候选客户。窗口 = 前一自然日 `00:00:00 ~ 23:59:59`，左闭右开 `[dayStart, dayEnd)`（评审确认）。
+  - 定时任务**只做两件事**：① 用候选 SQL-A/B 扫前一天的 `o.crt_time` / `pob.crt_time` 产候选客户；② 逐客户发 MQ 消息（消息体含 `customerId` / 触发来源 / 候选取数窗 `bizDate`（仅入消息体，不落库）/ 信号标记），**不做 LLM 调用与落库**。
+  - 调度时刻 **02:00**（评审确认），确保前一天数据已稳定；**v1 不做手动补跑入口**——「按用户重算」由指定客户分析接口承载。
+  - **MQ 异步消费（会用）**：消费者按 `customerId` 逐条消费，**prefetch = 1**（评审确认「单次调用也走 MQ」，串行消费即可满足；并发度如需调整再议）；消费逻辑 = 聚合最近一天订单 → 组 `input_text`（纯文本 Markdown）→ 调 LLM → upsert 落库。
   - **幂等**：同一「业务日期」重复执行以覆盖式 upsert 覆盖上一次结果，不产生重复记录；同一轮内同一客户只处理一次。
-  - **MQ 可靠性**：消息发送失败需重试/记录待补发（可结合任务侧对账）；消费失败按现有 MQ 重试策略，达上限进死信；消费幂等由 upsert 保证。
-- **不做按需刷新**：画像页查询只读已落库结果（按业务日期最新态）；补跑与「指定客户分析」走手动入口，均经 MQ 消费，不在查询链路上同步调 LLM。
-- **并发控制**：沿用现有行级抢占——计算前 `UPDATE ... SET run_state='RUNNING' WHERE run_state='IDLE'`，影响行数 0 则跳过；LLM 调用失败计入 `fail_count`，达阈值标记 `run_failed`，不无限重试，留待下次任务或手动触发。
+  - **MQ 可靠性**：消息发送失败需重试/记录待补发（可结合任务侧对账）；消费失败**重试 3 次后进 DLQ**（评审确认，沿用工程 RabbitMQ + 手动 ack + DLQ）；消费幂等由 upsert 保证。
+- **不做按需刷新**：画像页查询只读已落库结果（每客户最新态，按 `upd_time` 判新）；v1 仅「指定客户分析」一个手动入口，经 MQ 消费，不在查询链路上同步调 LLM。
+- **队列命名**：`ehub.ai.stuckpoint`（评审确认，含 DLQ 同名后缀），沿用工程现有 RabbitMQ 命名风格。
+- **候选规模**：**不设上限，全量发 MQ**（评审确认）；候选 SQL 分批拉取，避免单次大结果集。
+- **并发控制**：沿用现有行级抢占——计算前 `UPDATE ... SET run_state='RUNNING' WHERE run_state='IDLE'`，影响行数 0 则跳过；LLM 调用失败计入 `fail_count`，达阈值标记 `run_failed`，不无限重试，留待下次任务或「指定客户分析」重算。
 - **执行记录**：记录每轮业务日期、候选客户数、发消息数、消费成功/失败数、LLM 调用与 token 汇总，便于观测与对账。
 
 ### 接口
 
-- **卡点详情**：`GET /customer/stuck-point/{customerId}` → 该客户当前卡点记录（**每客户一条**，含 `stuck_types`、时间节点轨迹、**LLM 结论**（`risk_level` + `summary`（overviews/reading））+ **DB 直查的客户信息**与 **DB 直查的订单/采购展示字段**（最近付款时间/耗时/订单数/POD·要密数等，组装同画像详情））
-- **卡点分页列表**：`GET /customer/stuck-point/page` → 参数含 `stuckType`（命中类型筛选，`stuck_types` 包含匹配）/`riskLevel`/`customerId`/`timeRange`/`page`/`size`；返回分页结果（每行 = 一个客户；如需按单检索走 `evidence_json`，实现时定）
-- **指定客户分析接口（会用，预留）**：`POST /customer/stuck-point/analyze` → 入参 `customerIds`（可含业务日期/信号覆盖，默认取最近一天窗口）；**不直接调 LLM，只把客户 ID 投递到 MQ**，由异步消费者重算并 upsert，回复已受理/消息 ID。
-  - 用途：前端「重新分析」——提示词调整后按客户调试重跑，无需等定时任务。
-  - 权限与限流：限内部运营/管理入口；单批客户数上限与触发频率限制（实现时定）。
-- **补跑入口**：`POST /customer/stuck-point/rerun` → 入参 `bizDate`（可选信号过滤），扫该业务日期候选客户后发 MQ，复用同一消费者；用于修数/重跑。
-- 响应沿用工程现有统一包装；前端 API 文件 `src/api/agent/customerProfile.js` 或新增 `stuckPoint.js`（实现时定）。
+- **卡点详情**：`GET /customer/stuck-point/{customerId}` → 该客户当前卡点记录（**每客户一条**，含 `stuck_types`、**直查来源表组装的时间节点轨迹**、**LLM 结论**（`risk_level` + `summary`（overviews/reading））+ **DB 直查的客户信息**与 **DB 直查的订单/采购展示字段**（最近付款时间/耗时/订单数/POD·要密数等，组装同画像详情））
+- **卡点分页列表**：`GET /customer/stuck-point/page` → 参数含 `stuckType`（命中类型筛选，`stuck_types` 包含匹配）/`riskLevel`/`customerId`/`timeRange`（按 `upd_time` 判定）/`page`/`size`；返回分页结果（每行 = 一个客户）。**v1 不支持按单号检索**（评审确认），仅按客户/类型/风险/时间范围筛选。
+- **指定客户分析接口（会用）**：`POST /customer/stuck-point/analyze` → 入参 `customerIds`（默认取最近一天业务日窗口）；**不直接调 LLM，只把客户 ID 投递到 MQ**，由异步消费者重算并 upsert，回复已受理/消息 ID。**单次调用也走 MQ**（评审确认）。
+  - 用途：前端「重新分析」——提示词调整后按客户调试重跑，无需等定时任务；也是 v1 唯一的人工重算入口。
+  - 权限与限流：限内部运营/管理入口；**单批 50 个客户，触发频率不限**（评审确认）。
+- **补跑入口**：v1 **不提供**（评审确认）；如需按日期重算，由「指定客户分析」按客户逐个触发，或后续版本再加。
+- 响应沿用工程现有统一包装；前端 API 文件**新增 `src/api/agent/stuckPoint.js`**（评审确认）。
 
 ### 前端
 
 - 位置：`ehub-web/src/views/ai/expert/customerProfile/` 下的 `fulfillment.vue`（用户已为本需求准备）作为**合并板块**组件，挂在现有画像页 `index.vue`；不在该目录另建组件。
-- 形态：**单列表格**，每行=一个客户（命中付款/履约任一即入表）；列含**异常类型（`stuck_types` 多值）**/客户/最近付款时间/最近采购下单时间/下单耗时/付款耗时/订单数/POD 订单数/要密订单数/工单类型/**风险等级（`risk_level`）**；展示字段由列表查询直查来源表组装（不冗余入库）；明细可展开 `timeline_json`、**「履约异常概览」卡片**（`summary.overviews`：3-5 条因子）与**「线索速读」卡片**（`summary.reading`）。
+- 形态：**单列表格**，每行=一个客户（命中付款/履约任一即入表）；列含**异常类型（`stuck_types` 多值）**/客户/最近付款时间/最近采购下单时间/下单耗时/付款耗时/订单数/POD 订单数/要密订单数/工单类型/**风险等级（`risk_level`）**；展示字段由列表查询直查来源表组装（不冗余入库）；明细可展开**时间节点轨迹**（详情查询直查 `orders`/`orders_remark` 等来源表组装，不落库）、**「履约异常概览」卡片**（`summary.overviews`：1-5 条因子）与**「线索速读」卡片**（`summary.reading`）。
 - **详情页三段（对齐用户 UI 稿）**：①客户信息（DB 直查）②履约异常概览（LLM `risk_level` + `summary.overviews`）③线索速读（LLM `summary.reading`）；**客户信息段不做 LLM 产出**。
-- **「重新分析」操作（会用）**：明细/行内提供重新分析按钮 → 调 **指定客户分析接口**（只发 MQ，异步重算），前端轮询或刷新后展示最新结论；用于提示词调整后的按客户调试验证。
+- **「重新分析」操作（会用）**：明细/行内提供重新分析按钮 → 调 **指定客户分析接口**（只发 MQ，异步重算），**前端用手动刷新按钮拉取最新结论**（评审确认，不做轮询）；用于提示词调整后的按客户调试验证。
 - **不做多 tab**：不拆「付款异常 / 履约异常」两个页签（用户已确认合并展示）；两类异常同属采购时效性、只是两段分析。
 - **组件载体（会用）**：用户已在前端添加的 `fulfillment.vue` **即为本需求准备的组件**，付款异常与履约异常合并展示在该组件内，不另建 `purchaseStuck.vue`、也不再做多 tab 页签。
 
@@ -275,15 +274,15 @@ where pob.crt_time between :dayStart and :dayEnd
 
 - 卡点数据**不进画像表**，不改 `ai_customer_profile` 结构与画像池逻辑。
 - 卡点链路**含 LLM 调用**（履约风险分析），必须记录 model/token 审计字段，并具备失败降级。
-- **LLM 调用必须经 MQ 异步消费**（定时任务 / 补跑 / 指定客户分析三个入口均只发消息，不进程内直调 LLM），行级抢占防并发重复计算。
+- **LLM 调用必须经 MQ 异步消费**（定时任务 / 指定客户分析两个入口均只发消息，不进程内直调 LLM；v1 无补跑入口），行级抢占防并发重复计算。
 - PII 不入链路：只流转 `customerId` 与统计形态字段；LLM 输入为纯文本 Markdown，只含订单/采购事实，不含客户隐私字段。
 - **客户信息（转化阶段/DS经验/预算/月订单量/细分市场/最近登录等）不入 LLM**：由 DB 直查，查询详情时按 `customer_id` 关联 `customer`/`customer_extend` 组装（与画像详情同模式）。
 - 同一客户卡点**至多一条最新**（表粒度 = 每客户一条，覆盖式 upsert by `customer_id`），冲突以 `upd_time` 最新为准。
 
 ## Testing Decisions
 
-- **好测试的标准**：只断言外部可观测行为——候选客户筛取结果、两段 30 分钟阈值候选边界、最近一天订单聚合正确性、**MQ 消息投递与异步消费链路（发消息→消费→落库）**、LLM 结构化输出解析（**`risk_level` 投影正确 / `summary` 整包含 overviews 3-5 条且字段完整 / reading≤300字**，容错解析）、失败降级、覆盖式 upsert 语义、行级抢占幂等；不断言内部实现细节。
-- **测试模块**：后端 `ehub-ai-workbench` 新增子模块的 service 层（候选筛取、最近一天聚合、**LLM 输入 Markdown 组装**与输出解析（`risk_level` 投影 + `summary` 整包）、降级、upsert）、**MQ producer/consumer 链路测试**、取数 SQL 结果比对；前端单板块内付款/履约两类异常的合并渲染、类型筛选、LLM 结论展示与「重新分析」入口。
+- **好测试的标准**：只断言外部可观测行为——候选客户筛取结果、两段 30 分钟阈值候选边界、最近一天订单聚合正确性、**MQ 消息投递与异步消费链路（发消息→消费→落库）**、LLM 结构化输出解析（**`risk_level` 投影正确 / `summary` 整包含 overviews 1-5 条且字段完整 / reading≤300字**，容错解析）、失败降级、覆盖式 upsert 语义、行级抢占幂等；不断言内部实现细节。
+- **测试模块**：后端 `ehub-ai-workbench` 新增子模块（包名 `customerprofile`）的 service 层（候选筛取、最近一天聚合、**LLM 输入 Markdown 组装**与输出解析（`risk_level` 投影 + `summary` 整包）、降级、upsert）、**MQ producer/consumer 链路测试**、取数 SQL 结果比对；前端单板块内付款/履约两类异常的合并渲染、类型筛选、LLM 结论展示与「重新分析」入口。
 - **先例**：`ehub-ai-workbench` 的 `AiCustomerProfileAnalysisServiceIntegrationTest`（`@SpringBootTest` 集成测试）；候选筛取/聚合/解析等纯逻辑可参照画像域 `InfoCompletenessCalculator` / `FollowPriorityCalculator` 的纯逻辑测试形态。
 - **样本数据**：准备固定样本（含 29/30/31 分钟边界、含/不含有效采购批次、含/不含 POD 商品（特殊定制款）、含/不含要密状态、最近一天窗口内外、LLM 超时/非法 JSON），不依赖生产数据。
 - **LLM 测试**：对 LLM 调用做契约测试（mock 返回固定 schema，覆盖正常、空结论、无风险 `riskLevel=无`、`overviews` 越界（>5 或 <3）容错、非法 JSON、超时）；校验请求体为纯文本 Markdown 形态、且**不含客户信息字段**；不依赖真实模型可用性与波动。
@@ -293,17 +292,49 @@ where pob.crt_time between :dayStart and :dayEnd
 
 - 卡点展示字段的**客户级冗余回写**（最近付款时间/耗时/订单数/POD·要密数等）——v1 由列表查询直查来源表组装，不冗余入库
 - 需求正文中的「售前/售中/售后」分类与「抽样试跑」
-- LLM 提示词模板与模型选型细节（实现期评审）、候选客户规模上限的精细化限流
+- LLM 提示词模板终稿与概览因子枚举映射表（实现期评审定稿，解析侧 v1 只做非空/长度校验）
+- 候选客户规模上限的**精细化限流**（v1 不设上限、全量发 MQ，仅要求 SQL 分批拉取）
 - 会议纪要中「新客户未下单分析模块」「转化分析+颜色标识」「数据扫描排除规则」
 - 下游 MCP 数据工具的新增/改造
 - 两段 30 分钟阈值均可配置化（v1 常量，后续按需）
-- 实时触发 LLM（v1 仅凌晨定时任务 + MQ 异步消费 + 指定客户分析 / 手动补跑入口）
-- 卡点数据的历史版本与复盘（v1 只留最新态）
+- 实时触发 LLM（v1 仅 02:00 定时任务 + MQ 异步消费 + 指定客户分析按客户触发；**无按日期补跑入口**）
+- 卡点数据的历史版本与复盘（v1 只留最新态；追溯能力仅到「当前态 + `input_text` 存档」）
 
 ## Further Notes
 
-- **实现前必须与用户确认**：后端模块包名、MQ 中间件（**工程现状已核实 = RabbitMQ + 手动 ack + DLQ**）与队列命名/并发度、前端组件路径、候选 SQL 的窗口边界与阈值常量（`third_order_id` 阈值、`30`min）是否硬编码、**凌晨定时任务的具体时刻与手动补跑入口**、LLM 模型/**请求体为纯文本 Markdown 的提示词模板**与结构化输出 schema（riskLevel 枚举值/overviews 3-5 条约束/reading 字数）、**概览因子枚举与映射表**、单客户输入裁剪策略、候选客户规模上限与限流、指定客户分析接口的权限与批量上限；建表字段以本节 DDL 为准。
+- **评审结论（2026-11-04 全量交互式评审，除下列「实现期」项外均已定稿）**：
+
+| 项 | 结论 |
+|---|---|
+| 后端路径 / 包名 | `E:\Etailerhub-Workspace\ehub-ai-workbench` / 模块包名 `customerprofile` |
+| 前端路径 / 组件 | `E:\Etailerhub-Workspace\ehub-web` / `src/views/ai/expert/customerProfile/`，`fulfillment.vue` 已存在直接用 |
+| 前端 API 文件 | 新增 `src/api/agent/stuckPoint.js` |
+| 阈值常量 | `third_order_id` 阈值与两段 `30min` **全部硬编码 v1** |
+| 候选取数窗 | **前一自然日 24h**（左闭右开 `[dayStart, dayEnd)`）；原「近 60 天」作废 |
+| 喂 LLM 窗口 | **业务日自然日 00:00:00 ~ 23:59:59** |
+| SQL-A 信号语义 | `third_order_id` 为 null 或 `< 10000000000000` **即「无有效采购记录」** |
+| LLM 模型 | 沿用工程现有默认模型 |
+| 提示词模板 | **实现期评审定稿**，v1 先按 spec 建议编写 |
+| 输出 schema | `riskLevel` 中文枚举 + `overviews` **1–5 条** + `reading` ≤300 字 |
+| overviews 条数越界 | **v1 不做特殊处理**（不补足、不裁剪，如实写入 + 告警） |
+| 概览因子枚举 | **实现期定映射表**；解析侧 v1 只做非空/长度校验 |
+| `input_text` 裁剪 | **按字节截断，预算 60000 字节**（`text` 上限 65,535），须落在字符边界 |
+| 审计字段 | 保持 `model` / `input_token` / `output_token`，**不扩展 cost/trace_id** |
+| 定时任务时刻 | **02:00** |
+| 手动补跑入口 | **v1 不提供**，只留「按客户调用」 |
+| 指定客户分析 | 单次调用也走 MQ；限内部运营/管理；**单批 50 个**，频率不限 |
+| MQ 命名 | `ehub.ai.stuckpoint`（含 DLQ 同名后缀） |
+| 消费并发度 | **prefetch = 1（串行）** |
+| 失败重试 | **重试 3 次后进 DLQ** |
+| 候选规模 | **不设上限，全量发 MQ**；SQL 分批拉取 |
+| 列表时间筛选 | 按 `upd_time`（本次计算时间） |
+| 列表按单号检索 | **v1 不支持** |
+| 历史追溯 | **接受 v1 只保证当前态 + `input_text` 存档**（不恢复 `evidence_json`/`timeline_json`，不新增审计表） |
+| 重新分析刷新 | **手动刷新按钮**，不轮询 |
+| GLOSSARY 术语 | **本次一并补录**（卡点记录 / 付款异常 / 履约异常 / 履约风险等级 / 履约异常概览） |
+
+- **仅存「实现期」未定项**（不阻塞开工，实现时按 spec 建议直接落地）：① 概览因子枚举映射表；② LLM 提示词模板终稿；③ 候选 SQL 的分批大小。
 - **LLM 输入边界**：只喂候选客户最近一天订单事实，不喂全量历史；不喂 PII，也不喂客户档案类字段（那些由 DB 直查）。输入格式为纯文本 Markdown（`input_text`），不是 JSON。
 - **SQL 风险**：候选 SQL 为「按天全量扫描 + distinct customer_id」，需确认 `orders_goods.order_id`、`purchase_order_batch_goods.batch_id/order_id` 等索引命中；量大时分批执行。原 TAPD 评论 2 三条 SQL 的 `GROUP BY` / `FORCE INDEX` 风险**不再影响筛客**，仅在其作为聚合输入字段参考时留意。
-- **术语补录**：`GLOSSARY.md` 建议补「卡点记录 / 付款异常 / 履约异常 / 履约风险等级 / 履约异常概览」（domain-modeling 时机）。
+- **DDL 变更留痕（2026-11-04，与用户确认）**：卡点表删除 `risk_status`、`timeline_json`、`evidence_json`、`biz_date` 四列，`input_text` 由 `longtext` 改为 `text`，并**取消逻辑删除**（移除 `is_del`）。替代口径：降级态由失败面 `run_failed`/`run_error`/`fail_count` 表达（结论列保留上次成功态）；时间节点轨迹与判定依据由详情查询直查来源表组装；候选取数窗 `bizDate` 仅作入参/MQ 消息体（不落本表），列表时间范围筛选改按 `upd_time`。
 - **画像域先例复用**：整包 JSON（`profile_json`）+ 查询投影列（`lead_quality`…）、文本域容错解析（`reading`/`strategy` 解析失败仅告警不阻断）、`model`/`input_token`/`output_token` 审计命名、RabbitMQ 手动 ack + DLQ——新模块对齐这些既有模式（`input_text` 命名对齐 `ai_monitor_intl_logistics_analysis`）。
