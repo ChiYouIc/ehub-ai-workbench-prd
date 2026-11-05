@@ -115,8 +115,6 @@ public class StuckPointDetailVo {
     private List<StuckOverviewVo> overviews;
     // —— ③ 线索速读（LLM summary）——
     private String reading;
-    // —— 时间节点轨迹（直查来源表组装）——
-    private List<StuckTimelineVo> timeline;
     // —— 审计 / 控制面 ——
     private Integer runFailed;
     private String  runError;
@@ -139,24 +137,9 @@ public class StuckOverviewVo {
 }
 ```
 
-### 3.5 `StuckTimelineVo`（接口 B 时间节点轨迹元素，可冻结字段集）
+> **`StuckOverviewVo` 仅 `StuckPointDetailVo` 使用，作为其内部类定义（不再独立文件）。**
 
-```java
-@Getter @Setter
-public class StuckTimelineVo {
-    private Long    orderId;
-    private String  thirdOrderId;    // 交易号
-    private String  purchaseBatchNo; // 采购批次号（无则 null）
-    private String  eventType;       // 见 §4 枚举
-    private String  eventName;       // 中文事件名（展示用）
-    private LocalDateTime occurTime; // 事件时间
-    private String  operator;        // 操作人/采购员/处理人
-    private String  remark;          // 备注/原因（可空）
-    private Integer costMinutes;     // 该环节耗时（分钟；无则 null）
-}
-```
-
-### 3.6 `AnalyzeParam` + `AnalyzeAcceptedVo`（接口 C）
+### 3.5 `AnalyzeParam` + `AnalyzeAcceptedVo`（接口 C）
 
 ```java
 @Getter @Setter
@@ -186,7 +169,6 @@ public class AnalyzeAcceptedVo {
 | `runState` | `IDLE` / `RUNNING` | — | 行级抢占 |
 | 触发来源 | `SCHEDULE` / `MANUAL` | — | **仅记录在服务端日志/执行记录**（不进 MQ 消息体，见 §1） |
 | 命中信号 | `A` / `B` / `AB` | — | **消费端按来源表重算**（不进 MQ 消息体），仅用于日志与观测，**不落库、不出接口** |
-| `timeline.eventType` | `ORDER` / `PAYMENT` / `WORK_ORDER` / `PURCHASE_ORDER` / `PURCHASE_PAYMENT` / `BUSINESS_CONFIRM` / `REMARK` | 下单 / 付款 / 生成工单 / 采购下单 / 采购付款 / 业务确认 / 备注 | 时间节点轨迹环节 |
 
 **前后端 UI 约定**：列表不做「异常类型」列（`stuck_types` 已废弃，按需求方 2026-11-05 决策删除，候选口径仅在服务端区分，不展示、不筛选）；`riskLevel` 用中文着色（高=红 / 中=橙 / 低=黄 / 无=灰），后端**只回英文枚举**，不做中文化（与画像域 `leadQuality` 的 UI 映射方式一致）。
 
