@@ -9,6 +9,21 @@
 
 ---
 
+## 0. 工程路径与落点
+
+> 本节为**工程环境声明**，不属于可冻结字段，仅保证 01–09 各工单引用的是同一套真实仓库路径。路径变更先改本节、再同步工单与 spec。
+
+| 端 | 仓库路径 | 关键落点 |
+|---|---|---|
+| 后端 | `C:\Users\22595\etailerhub-workspace\ehub-dev\ehub-ai-workbench` | 新模块包 `com.etailerhub.ehub.ai.workbench.analysis.stuckpoint`；DDL `doc/sql/ai_customer_stuck_point.sql`；tenant 只读实体/Mapper 落 `external/tenant` |
+| 前端 | `C:\Users\22595\etailerhub-workspace\ehub-web` | 画像页 `src/views/ai/expert/customerProfile/`（`fulfillment.vue` + `index.vue`）；新增 API `src/api/agent/stuckPoint.js` |
+| PRD/Spec | `C:\Users\22595\etailerhub-workspace\ehub-ai-workbench-prd` | PRD `plans/`、spec 与工单 `.scratch/customer-profile-stuck-locator/` |
+
+- 后端为单 Maven 工程（`src/main/java` + `src/main/resources`，`pom.xml`）；前端为独立 Vue 工程，API 统一 `import fetch from 'utils/fetch'`。
+- 后端独立子模块包名 **`analysis.stuckpoint`**，与 `analysis.customerprofile` / `analysis.intllogistics` 同层，**不并入画像包**；分层 `controller` / `service` / `schedule` / `mq` / `entity` / `mapper` / `vo` / `enums`。
+
+---
+
 ## 1. 全局响应包装
 
 沿用工程既有 web 统一约定（`core/web`）：
@@ -25,7 +40,7 @@
 
 | # | 方法 | 路径 | 入参 | 出参（`data`） | 工单 |
 |---|---|---|---|---|---|
-| A | `GET` | `/api/ai/customer/stuck-point/page` | query: `page`,`size`,`stuckType`,`riskLevel`,`customerId`,`timeBegin`,`timeEnd` | `TablePageResponse<StuckPointPageVo>` | 08 |
+| A | `GET` | `/api/ai/customer/stuck-point/page` | query: `page`,`size`,`riskLevel`,`customerId`,`timeBegin`,`timeEnd` | `TablePageResponse<StuckPointPageVo>` | 08 |
 | B | `GET` | `/api/ai/customer/stuck-point/{customerId}` | path: `customerId` | `StuckPointDetailVo` | 08 |
 | C | `POST` | `/api/ai/customer/stuck-point/analyze` | body: `{ "customerIds": [1,2] }`（空/缺省 = 最近一天业务日窗口全量） | `AnalyzeAcceptedVo` 或复用既有 `BatchAnalysisResultVo`（同构） | 07 |
 
@@ -53,7 +68,6 @@
 public class StuckPointPageParam {
     private Integer page   = 1;
     private Integer size   = 20;              // 上限 50
-    private String  stuckType;                // PAYMENT_STUCK / FULFILLMENT_STUCK；按 "包含" 匹配
     private String  riskLevel;                // HIGH / MEDIUM / LOW / NONE
     private Integer customerId;
     private String  timeBegin;                // yyyy-MM-dd，含当日 00:00（筛 upd_time）
@@ -69,18 +83,9 @@ public class StuckPointPageParam {
 @Getter @Setter
 public class StuckPointPageVo {
     private Integer customerId;
-    private String  stuckTypes;      // 锁定的展示串 "PAYMENT_STUCK,FULFILLMENT_STUCK"（多值）
     private String  riskLevel;       // HIGH / MEDIUM / LOW / NONE
-    // —— 展示字段（直查来源表组装，不冗余入库）——
+    // —— 展示字段（v1 仅 username，直查 customer 组装；其余按需求方 2026-11-05 决策移除）——
     private String  username;
-    private String  lastPaymentTime;    // 最近付款时间 yyyy-MM-dd HH:mm:ss
-    private String  lastPurchaseTime;   // 最近采购下单时间
-    private String  orderCostMinutes;   // 下单耗时（分钟数文本；未下单为 "-"）
-    private String  payCostMinutes;     // 付款耗时
-    private Integer orderCount;
-    private Integer podOrderCount;      // 含 POD（特殊定制款）订单数
-    private Integer secretOrderCount;   // 要密订单数
-    private String  workOrderTypes;     // 工单类型集合（如 "50,51"）
     private LocalDateTime updTime;      // 本次计算时间（列表时间筛选依据）
     private Integer runFailed;
     private String  runError;
@@ -93,7 +98,6 @@ public class StuckPointPageVo {
 @Getter @Setter
 public class StuckPointDetailVo {
     private Integer customerId;
-    private String  stuckTypes;
     private String  riskLevel;
     // —— ① 客户信息（DB 直查，非 LLM 产出）——
     private String username;
@@ -178,15 +182,13 @@ public class AnalyzeAcceptedVo {
 
 | 枚举 | 取值（库/接口） | 中文（LLM/UI） | 语义 |
 |---|---|---|---|
-| `stuckType` | `PAYMENT_STUCK` | 付款异常 | 已付款、无有效采购记录或采购超时 |
-| `stuckType` | `FULFILLMENT_STUCK` | 履约异常 | 采购已下单、未付款或付款超时 >30min |
 | `riskLevel` | `HIGH` / `MEDIUM` / `LOW` / `NONE` | 高 / 中 / 低 / 无 | LLM 履约风险等级 |
 | `runState` | `IDLE` / `RUNNING` | — | 行级抢占 |
 | 触发来源 | `SCHEDULE` / `MANUAL` | — | **仅记录在服务端日志/执行记录**（不进 MQ 消息体，见 §1） |
-| 命中信号 | `A` / `B` / `AB` | — | **消费端按来源表重算**（不进 MQ 消息体）；映射 `A→PAYMENT_STUCK`、`B→FULFILLMENT_STUCK` |
+| 命中信号 | `A` / `B` / `AB` | — | **消费端按来源表重算**（不进 MQ 消息体），仅用于日志与观测，**不落库、不出接口** |
 | `timeline.eventType` | `ORDER` / `PAYMENT` / `WORK_ORDER` / `PURCHASE_ORDER` / `PURCHASE_PAYMENT` / `BUSINESS_CONFIRM` / `REMARK` | 下单 / 付款 / 生成工单 / 采购下单 / 采购付款 / 业务确认 / 备注 | 时间节点轨迹环节 |
 
-**前后端 UI 约定**：列表「异常类型」列用 **tag 数组**渲染，前端须自行把 `stuckTypes` 逗号串拆为数组；`riskLevel` 用中文着色（高=红 / 中=橙 / 低=黄 / 无=灰），后端**只回英文枚举**，不做中文化（与画像域 `leadQuality` 的 UI 映射方式一致）。
+**前后端 UI 约定**：列表不做「异常类型」列（`stuck_types` 已废弃，按需求方 2026-11-05 决策删除，候选口径仅在服务端区分，不展示、不筛选）；`riskLevel` 用中文着色（高=红 / 中=橙 / 低=黄 / 无=灰），后端**只回英文枚举**，不做中文化（与画像域 `leadQuality` 的 UI 映射方式一致）。
 
 ## 5. `summary`(json) 结构契约
 
@@ -206,8 +208,13 @@ public class AnalyzeAcceptedVo {
 
 1. **不得新增第二处字段命名**：VO 字段、枚举值、接口路径一律以本文件为准；`02`–`07` 工单中若出现与本文件不一致的表述，以本文件为准。
 2. **`riskLevel` 映射唯一来源**：`analysis.stuckpoint.enums.RiskLevelEnum`（01 提供），04 解析与 08 查询展示都引用它，禁止各自 `switch`。
-3. **`signals → stuck_types` 映射唯一来源**：01 的 `StuckTypeEnum` 提供 `fromSignal(String)`（A/B/AB）。
+3. **`riskLevel` 映射唯一来源**：`analysis.stuckpoint.enums.RiskLevelEnum`（01 提供），04 解析与 08 查询展示都引用它，禁止各自 `switch`。`stuckType`/`stuckTypes` 已废弃（2026-11-05 需求方决策），不再落库、不出接口、不做筛选。
 4. **DDL 唯一来源**：`doc/sql/ai_customer_stuck_point.sql`；05/08 复用同表定义，不另建表、不改列名。
-5. **MQ 消息体唯一来源**：01 的 `StuckPointMessage` record（**仅 `customerId`**）；06 消费、07 投递共用。`source`/`bizDate`/`signals` 一律**不进消息体**（由消费端推导/重算）。
+5. **MQ 消息体唯一来源**：01 的 `StuckPointMessage` record（**仅 `customerId`**）；06 消费、07 投递共用。`source`/`bizDate`/命中信号一律**不进消息体**（由消费端推导/重算，仅用于日志）。
 6. **接口 A/B 出参唯一来源**：08 的 VO；09 前端按本文件 §3 绑定，**不新增后端未声明的字段**。
 7. **09 前端不得自行推理业务口径**：列表展示字段由接口直出，前端不做后端口径计算（如耗时、是否超时），只按 §4 做枚举→UI 映射。
+8. **提示词文案归属（system / user prompt）**：`system prompt` 与 `user prompt` 的**具体文案由需求方（用户）本人编写**，实现方**不产出、不代写、不生成提示词内容**。实现方仅负责：
+   - 预留提示词读取 / 拼装入口（方法签名 + 常量 / 占位位 + `TODO`，标注「提示词待需求方提供」）；
+   - 落库 `input_text`（即 user prompt 原文）与审计字段（`model` / `input_token` / `output_token`）；
+   - 解析 LLM 返回。
+   `03` 的 `input_text`（user prompt 正文）与 `04` 的 system prompt / user prompt 拼装均适用本条；提示词暂缺时走失败面降级（`run_failed` / `run_error`），不阻塞编译与联调。
