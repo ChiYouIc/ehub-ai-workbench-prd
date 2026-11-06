@@ -123,8 +123,9 @@ public class StuckPointDetailVo {
     private LocalDateTime lastLoginTime;
     private LocalDateTime regTime;
     private String regRegion;
-    // —— ② 履约异常概览（LLM summary）——
-    private List<StuckOverviewVo> overviews;
+    // —— ② 概览（LLM summary，按付款/履约两段分开）——
+    private List<StuckOverviewVo> paymentOverviews;     // 付款异常概览（客户已付款但采购未响应/超时）
+    private List<StuckOverviewVo> fulfillmentOverviews; // 履约异常概览（采购已下单但未付款/超时）
     // —— ③ 线索速读（LLM summary）——
     private String reading;
     // —— 审计 / 控制面 ——
@@ -149,7 +150,7 @@ public class StuckOverviewVo {
 }
 ```
 
-> **`StuckOverviewVo` 仅 `StuckPointDetailVo` 使用，作为其内部类定义（不再独立文件）。**
+> **`StuckOverviewVo` 仅 `StuckPointDetailVo` 使用，作为其内部类定义（不再独立文件）。`paymentOverviews` / `fulfillmentOverviews` 均使用该结构（2026-11-06 需求方决策拆段）。**
 
 ### 3.5 `AnalyzeParam` + `AnalyzeAcceptedVo`（接口 C）
 
@@ -190,13 +191,16 @@ public class AnalyzeAcceptedVo {
 
 ```json
 {
-  "overviews": [ { "factor": "POD定制·业务购缓", "detail": "超30min订单占比: 86%, 样本 43 单", "reason": "换采多·业务付款慢" } ],
+  "paymentOverviews":    [ { "factor": "付款超时主因", "detail": "超30min未下单: 5 单", "reason": "换采多·业务付款慢" } ],
+  "fulfillmentOverviews": [ { "factor": "POD定制·业务购缓", "detail": "超30min未付款占比: 86%, 样本 43 单", "reason": "换采多·业务付款慢" } ],
   "reading": "简短线索速读（≤300 字，采购端视角）"
 }
 ```
 
-- 条数：1–5 条；越界（<3 或 >5）v1 **不裁剪、不补足**，如实回传并在解析告警中记录条数。
-- `summary` 为 `null` / 解析失败 → 详情的 `overviews` 回 `[]`、`reading` 回 `null`，**不阻断接口**（仅告警）。
+- **概览按两段分开输出**（2026-11-06 需求方决策）：`paymentOverviews` = 付款异常概览（客户已付款但采购未响应/超时，见 GLOSSARY「付款异常」）；`fulfillmentOverviews` = 履约异常概览（采购已下单但未付款/超时，见 GLOSSARY「履约异常」）。原单 `overviews` 字段**废弃**。
+- 条数：**各段 0–5 条**（0 条 = 该段无卡点，回空数组）；单段越界 v1 **不裁剪、不补足**，如实回传并在解析告警中记录条数。
+- `summary` 为 `null` / 解析失败 → 详情的 `paymentOverviews`、`fulfillmentOverviews` 回 `[]`、`reading` 回 `null`，**不阻断接口**（仅告警）。
+- `riskLevel` 仍为**客户级**总评（单列 `risk_level`），不随分段拆分。
 
 ## 6. 对并行开发的强制约束
 

@@ -190,39 +190,48 @@ where pob.crt_time between :dayStart and :dayEnd
 - 调用形态：**「定时任务 → MQ → 消费者」三段式**（会用）——定时任务每天只负责跑候选客户 ID 并发 MQ；**异步消费者**逐客户：聚合最近一天订单 → 组 `input_text` → 调 LLM → upsert 落库；单客户一次调用，**请求体为该客户的纯文本 Markdown 上下文**，返回结构化结论（JSON）。不再由定时任务在进程内串行调 LLM。
 - **消费者复用**：以下两种触发**共用同一消费者**（计算链路一致，仅入口不同）——① 每日定时任务扫出的候选客户；② 指定客户分析接口（「按客户调用」，单次调用也走 MQ，不进程内直调 LLM，评审确认）。**v1 不做按日期补跑入口**（评审确认：只留按客户调用能力）。
 - 提示目标（会用）：评估该客户**在采购端的履约风险**——采购是否及时响应并下单、是否及时完成采购付款、是否可能影响供应商发货；输出**履约风险等级 + 最相关的概览因子 + 简短线索速读**。
-- **提示词形态**：system 只给角色/输出格式约束，user 消息**仅放纯文本 Markdown 客户上下文**（上下文即输入本体，落库为 `input_text`，不再做 JSON 包装）；**不喂客户档案/问卷类信息**（那些由 DB 直查展示）。**提示词模板实现期评审定稿，v1 先按 spec 建议编写**（评审确认）。
+- **提示词形态**：system 只给角色/输出格式约束，user 消息**仅放纯文本 Markdown 客户上下文**（上下文即输入本体，落库为 `input_text`，不再做 JSON 包装）；**不喂客户档案/问卷类信息**（那些由 DB 直查展示）。**提示词模板由需求方提供**；定稿文本见 [prompt-customer_stuck_point.md](./prompt-customer_stuck_point.md)（归档 2026-11-06：输出拆为 `paymentOverviews`/`fulfillmentOverviews` 两段；**风险判定不写显式口径**，riskLevel 与因子由 LLM 自行判断）。
 - **模型**：沿用工程现有默认模型，不为本模块单独选型（评审确认）。
-- **结构化输出 schema（会用，2026-11-04 评审确认：`overviews` 放宽为 1–5 条）**：
+- **结构化输出 schema（会用，2026-11-06 需求方决策：概览拆为付款/履约两段分开输出）**：
 ```json
 {
   "riskLevel": "高 | 中 | 低 | 无",
-  "overviews": [
-    { "factor": "付款超时主因", "detail": "超30min订单占比: 86%, 样本 43 单" },
-    { "factor": "换采频率", "detail": "平均 2.1 次/单", "reason": "主因: 供应商无货（占换采 58%）" }
+  "paymentOverviews": [
+    { "factor": "付款超时主因", "detail": "超30min未下单: 5 单", "reason": "换采多·业务付款慢" }
+  ],
+  "fulfillmentOverviews": [
+    { "factor": "POD定制·业务购缓", "detail": "超30min未付款占比: 86%, 样本 43 单", "reason": "换采多·业务付款慢" }
   ],
   "reading": "简短线索速读（≤300字，采购端视角：卡点判断 + 1-2 个最相关信号 + 建议关注点）"
 }
 ```
-> **不输出 `stuckType`**：表/结论粒度为**每客户一条**，候选口径只在服务端区分（不落库、不出接口），不再让 LLM 逐类型输出。完整示例：
+> **概览拆段背景（2026-11-06 需求方决策）**：原单 `overviews` 笼统混合付款异常与履约异常，无法区分卡点段。现拆为两段：
+> - `paymentOverviews`（付款异常概览）：客户已付款但采购端无有效采购记录或响应超时（>30min），定义见 GLOSSARY「付款异常」；
+> - `fulfillmentOverviews`（履约异常概览）：采购已下单但未付款或付款超时（>30min），定义见 GLOSSARY「履约异常」；
+> - **两段各自 0–5 条**（0 条即该段无卡点，回空数组）；单段越界 v1 **不裁剪、不补足**，如实写入并在解析告警中记录条数。
+> - **不输出 `stuckType`**：表/结论粒度为**每客户一条**，候选口径只在服务端区分（不落库、不出接口），不再让 LLM 逐类型输出。完整示例：
 ```json
 {
   "riskLevel": "高",
-  "overviews": [
-    { "factor": "POD定制·业务购缓", "detail": "超30min订单占比: 86%, 样本 43 单", "reason": "换采多·业务付款慢" },
+  "paymentOverviews": [
+    { "factor": "付款超时主因", "detail": "超30min未下单: 5 单", "reason": "换采多·业务付款慢" }
+  ],
+  "fulfillmentOverviews": [
+    { "factor": "POD定制·业务购缓", "detail": "超30min未付款占比: 86%, 样本 43 单", "reason": "换采多·业务付款慢" },
     { "factor": "付款超时主因", "detail": "超30min订单占比: 86%, 样本 43 单" },
     { "factor": "换采频率", "detail": "平均 2.1 次/单", "reason": "主因: 供应商无货（占换采 58%）" }
   ],
   "reading": "客户位于加拿大魁北克省... 主要信息缺口在于 DS 经验未提供。"
 }
 ```
-> **落库拆分规则**：`riskLevel` → 单列 `risk_level`（查询字段，映射 `HIGH/MEDIUM/LOW/NONE`）；`overviews` + `reading` + 其余字段 → 整包序列化进 **`summary`（json）**（唯一事实源）。
+> **落库拆分规则**：`riskLevel` → 单列 `risk_level`（客户级总评，查询字段，映射 `HIGH/MEDIUM/LOW/NONE`）；`paymentOverviews` + `fulfillmentOverviews` + `reading` + 其余字段 → 整包序列化进 **`summary`（json）**（唯一事实源）。
 - **字段语义与UI映射（会用）**：
-  - `riskLevel`：枚举**中文**「高/中/低/无」（对齐画像域 `leadQuality`/`intentHeat` 中文枚举习惯，前端着色）；落库投影时映射 `HIGH/MEDIUM/LOW/NONE`
-  - `overviews`：**最多 5 条、最少 1 条**（评审确认放宽下限，v1 对 <3 或 >5 **不做特殊补足/裁剪处理**，如实写入并在解析告警中记录条数）；按相关度降序；每条 `factor`=因子名（简短中文）、`detail`=量化/关键事实、`reason`=成因（可选）；对应「履约异常概览」卡片（如 `factor=POD定制·业务购缓 / detail=超30min订单占比: 86%, 样本 43 单 / reason=换采多·业务付款慢`）
+  - `riskLevel`：枚举 **`HIGH` / `MEDIUM` / `LOW` / `NONE`**（2026-11-06 需求方 prompt 定稿：LLM 直接输出英文枚举，与库/接口一致，不再用中文枚举做中转）；落库于单列 `risk_level`
+  - `paymentOverviews` / `fulfillmentOverviews`：**各段 0–5 条**（2026-11-06 需求方决策拆段）；按相关度降序；每条 `factor`=因子名（简短中文）、`detail`=量化/关键事实、`reason`=成因（可选）；分别对应详情页「付款异常概览」「履约异常概览」两张卡片（如 `factor=付款超时主因 / detail=超30min未下单: 5 单 / reason=换采多·业务付款慢`）
   - `reading`：**简短**线索速读，≤300 字，采购端视角；对应详情页「线索速读」卡片
-  - **落库**：`overviews`/`reading` 不单独建列，整包入 **`summary`（json）**；仅 `riskLevel` → 单列 `risk_level`（候选口径不落库、不出接口，2026-11-05 决策删除 `stuck_types`）
+  - **落库**：`paymentOverviews`/`fulfillmentOverviews`/`reading` 不单独建列，整包入 **`summary`（json）**；仅 `riskLevel` → 单列 `risk_level`（客户级总评，候选口径不落库、不出接口，2026-11-05 决策删除 `stuck_types`）
   - **不输出**客户信息（转化阶段/DS经验/预算/细分市场/最近登录等）——DB 直查
-- **因子来源（会用）**：`factor` 只能取自输入的候选信号与订单/采购事实（付款超时、换采、POD 定制、要密、业务确认、异常工单等），不得虚构；**常见因子枚举映射实现期定表**（评审确认），v1 解析侧只做非空与长度校验。
+- **因子来源（会用）**：`factor` 由 LLM 基于输入的订单/采购事实**自行分析归纳**，不预设候选信号枚举、不做因子白名单（2026-11-06 需求方决策；提示词不再列候选信号），不得虚构；解析侧只做非空与长度校验。
 - **降级**：LLM 超时/失败/输出不可解析时，回写失败面 `run_failed=1` + `run_error` + `fail_count` 累加，**不覆盖上一次成功结论**（`risk_level`/`summary` 保持原值，清空即视为本次未产出结论），列表仍可展示，不阻断任务（沿用画像域 `success=false` 只回写 run_* 状态模式）。
 - **请求体**：`input_text` 原文（纯文本 Markdown，非 JSON）作为 LLM 输入直传；模型侧不再要求额外的结构化包装。
 - **审计**：记录 `model` / `input_token` / `output_token`；**v1 不扩展 `cost` / `trace_id`**（评审确认，工程现状未启用）。
@@ -257,7 +266,7 @@ where pob.crt_time between :dayStart and :dayEnd
 
 - 位置：`ehub-web/src/views/ai/expert/customerProfile/` 下的 `fulfillment.vue`（用户已为本需求准备）作为**合并板块**组件，挂在现有画像页 `index.vue`；不在该目录另建组件。
 - 形态：**单列表格**，每行=一个客户（命中付款/履约任一即入表）；列含客户/风险等级（`risk_level`）；展示字段 v1 仅 username（直查 customer 组装）；明细可展开**「履约异常概览」卡片**（`summary.overviews`：1-5 条因子）与**「线索速读」卡片**（`summary.reading`）。**原始需求里的「异常类型/最近付款时间/耗时/订单数/POD·要密数/工单类型」列从 VO 移除**（2026-11-05 需求方决策）。**时间节点轨迹不做**（2026-11-05 决策）。
-- **详情页三段（对齐用户 UI 稿）**：①客户信息（DB 直查）②履约异常概览（LLM `risk_level` + `summary.overviews`）③线索速读（LLM `summary.reading`）；**客户信息段不做 LLM 产出**。
+- **详情页三段（对齐用户 UI 稿）**：①客户信息（DB 直查）②付款异常概览 + 履约异常概览（LLM `risk_level` 总评 + `summary.paymentOverviews`/`summary.fulfillmentOverviews` 两段分开）③线索速读（LLM `summary.reading`）；**客户信息段不做 LLM 产出**。
 - **「重新分析」操作（会用）**：明细/行内提供重新分析按钮 → 调 **指定客户分析接口**（只发 MQ，异步重算），**前端用手动刷新按钮拉取最新结论**（评审确认，不做轮询）；用于提示词调整后的按客户调试验证。
   - **提交后自动重查一次（2026-11-06 需求方决策）**：接口回执只表示 MQ 已受理，此刻 `runState` 尚未翻转，故提交成功后**延迟重查一次当前列表/详情**（`setTimeout` 单发，≈2s），把「分析中」状态自动刷出来；**仍是单次重查，不做轮询、不做异步回执轮询**，用户仍可随时手动刷新覆盖。
 - **不做多 tab**：不拆「付款异常 / 履约异常」两个页签（用户已确认合并展示）；两类异常同属采购时效性、只是两段分析。

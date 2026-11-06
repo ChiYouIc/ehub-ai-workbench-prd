@@ -41,7 +41,7 @@ public record StuckPointMessage(Integer customerId, long submittedAt) {}
 | `id` | bigint PK auto | 主键 |
 | `customer_id` | int, UNIQUE `uk_customer` | 卡点归属键（覆盖式 upsert 键） |
 | `risk_level` | varchar(8) null | `HIGH`/`MEDIUM`/`LOW`/`NONE` |
-| `summary` | json null | `overviews` + `reading` 整包 |
+| `summary` | json null | `paymentOverviews` + `fulfillmentOverviews` + `reading` 整包 |
 | `run_failed` / `run_error` / `fail_count` | tinyint / varchar(500) / int | 失败面（降级态唯一表达） |
 | `run_state` | varchar(16) not null default `IDLE` | 行级抢占 |
 | `input_text` / `model` / `input_token` / `output_token` | text / varchar(64) / bigint / bigint | 计量审计 |
