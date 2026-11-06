@@ -69,13 +69,18 @@ public class StuckPointPageParam {
     private Integer page   = 1;
     private Integer size   = 20;              // 上限 50
     private String  riskLevel;                // HIGH / MEDIUM / LOW / NONE
-    private Integer customerId;
+    private Integer customerId;               // 精确筛选（保留兼容）
+    private String  customerName;             // 客户名前缀模糊筛选：like 'xxx%'，命中 idx_name（2026-11-06 需求方要求，v1 主入口）
     private String  timeBegin;                // yyyy-MM-dd，含当日 00:00（筛 upd_time）
     private String  timeEnd;                  // yyyy-MM-dd，含当日 23:59:59（筛 upd_time）
     private String  sortField  = "updTime";   // 白名单校验
     private String  sortOrder  = "desc";      // asc/desc
 }
 ```
+
+> **2026-11-06 变更**：需求方要求列表「客户」搜索改用**客户名**检索（原为 `customerId` 精确），故 §3.1 增补 `customerName`
+> 前缀模糊筛选（`like 'xxx%'`，走 `idx_name(customer_name)`；`customer_name` 冗余列源头为 `customer.username`，随分析落库）。
+> `customerId` 保留为可选精确筛选，不移除。
 
 ### 3.2 `StuckPointPageVo`（接口 A 行）
 
@@ -84,13 +89,20 @@ public class StuckPointPageParam {
 public class StuckPointPageVo {
     private Integer customerId;
     private String  riskLevel;       // HIGH / MEDIUM / LOW / NONE
-    // —— 展示字段（v1 仅 username，直查 customer 组装；其余按需求方 2026-11-05 决策移除）——
-    private String  username;
+    // —— 展示字段（直查 customer / customer_extend 组装，不冗余入库）——
+    private String  username;        // 直查 customer
+    private String  nickname;        // 直查 customer（2026-11-06 需求方要求，对齐转化列表）
+    private Integer tag;             // 直查 customer_extend：0默认/1老用户/2新用户/3潜在用户/4流失用户（2026-11-06 需求方要求）
     private LocalDateTime updTime;      // 本次计算时间（列表时间筛选依据）
     private Integer runFailed;
     private String  runError;
 }
 ```
+
+> **2026-11-06 变更**：需求方要求列表「客户」列以**用户名 + 昵称 + 用户 tag** 替代原先的 ID 展示，故 `StuckPointPageVo`
+> 增补 `nickname` 与 `tag` 两个直查展示字段（对齐来源为转化列表 `CustomerProfileVo` 的 `username`/`nickname`/`tag`）。
+> 装配复用同域既有 `CustomerProfileQueryService.fillTags` 的批量补齐模式（单次 `in` 查询，按 customerId 映射回填），禁止逐条查库。
+> 原「v1 仅 username」口径以本条为准；2026-11-05 移除的其余展示字段（付款/耗时/订单数等）不受本次变更影响。
 
 ### 3.3 `StuckPointDetailVo`（接口 B）
 
