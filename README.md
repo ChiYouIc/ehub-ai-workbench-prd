@@ -101,4 +101,5 @@ flowchart LR
 | 定时任务 v1 | `plans/scheduled-task-prd.md`（v1.0） | 已定版 |
 | 模型配置管理 v1 | `plans/model-config-prd.md`（v1.0）+ `model-config-interview.md`（Q1–Q34） | 已定版 |
 | 用户画像（新用户转化）v1 | `plans/customer-profile/customer-profile-prd.md`（v1.3 草案待审）+ `customer-profile-interview.md`（Q1–Q28） | PRD 草案待审 |
+| 供应商线下协议价 AI 录入 | `plans/offline-agreement-price-ai-import-prd.md`（v0.7）+ `offline-agreement-price-ai-import-interview.md`（Q1–Q50 + r2–r6） | PRD 草案 · spec [`.scratch/offline-agreement-price-ai-import/spec.md`](.scratch/offline-agreement-price-ai-import/spec.md) (ready-for-agent) · 工单 [`.scratch/offline-agreement-price-ai-import/issues/`](.scratch/offline-agreement-price-ai-import/issues/) 01–07 |
 | 自研 Agent 对话（agent-chat） | —（启动时经 grill-with-docs + write-a-prd 起草） | v2 规划 |
