@@ -1,6 +1,6 @@
 # Spec — AI 对话 v1（POST /chat/sse）
 
-> 关联 PRD 母本：`plans/ai-chat-sse-prd.md` (v1.1) ｜ 关联需求：`requirements/ai-chat/01~05` ｜ 关联设计：`designs/ai-chat/ai-chat-design.md` ｜ 状态：v1.1（2026-08-25）
+> 关联 PRD 母本：`../2026/ai-chat-sse/ai-chat-sse-prd.md` (v1.1) ｜ 关联需求：`requirements/ai-chat/01~05` ｜ 关联设计：`designs/ai-chat/ai-chat-design.md` ｜ 状态：v1.1（2026-08-25）
 >
 > 本文约束**实现**：技术决策、测试 seam、与现状代码的差距。决策可溯源至母本访谈问题号（Qxx）。
 

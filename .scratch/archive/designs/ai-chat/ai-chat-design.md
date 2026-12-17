@@ -1,6 +1,6 @@
 # Design — AI 对话 v1（POST /chat/sse）
 
-> 关联：PRD 母本 `plans/ai-chat-sse-prd.md` (v1.0) ｜ 需求 `requirements/ai-chat/01~05` ｜ Spec `specs/ai-chat-spec.md` ｜ 状态：**v1.1（认证边界剥离，2026-08-20）**
+> 关联：PRD 母本 `../../2026/ai-chat-sse/ai-chat-sse-prd.md` (v1.0) ｜ 需求 `requirements/ai-chat/01~05` ｜ Spec `specs/ai-chat-spec.md` ｜ 状态：**v1.1（认证边界剥离，2026-08-20）**
 >
 > 本文描述 v1 的**目标设计**（含 spec 差距清单 5 项落地后的形态），使用深模块（deep module）/接口/seam 词汇。决策可溯源至母本访谈问题号（Qxx）。
 >

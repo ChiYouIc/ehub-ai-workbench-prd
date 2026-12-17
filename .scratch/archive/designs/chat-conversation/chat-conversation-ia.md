@@ -1,6 +1,6 @@
 # 会话组与对话内容管理 — 交互草图 / 信息架构
 
-> 模块：chat-conversation ｜ 关联：PRD 母本 `plans/chat-conversation-management-prd.md`（v1.0）｜ 需求 `requirements/chat-conversation/01~05` ｜ 状态：**定稿 r1（2026-08-24，关卡①通过）**
+> 模块：chat-conversation ｜ 关联：PRD 母本 `../../2026/chat-conversation-management/chat-conversation-management-prd.md`（v1.0）｜ 需求 `requirements/chat-conversation/01~05` ｜ 状态：**定稿 r1（2026-08-24，关卡①通过）**
 >
 > 🖌 **高保真原型**（已产出）：`chat-conversation-pages.pen`（同目录）——导出 PNG（`page-p1-list-history.png` / `page-p2-rename.png` / `page-p3-delete.png`，scale 2；P4 历史回看与 P1 同画板呈现——同页嵌合）；「`.pen` 为唯一源，修改后须重导同名 PNG」。
 >

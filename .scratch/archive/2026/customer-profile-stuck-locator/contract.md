@@ -1,7 +1,7 @@
 # 契约（前后端 / 跨工单并行声明）
 
 **Status:** 生效中（与 spec、工单同源；本文件是并行开发的**声明桥梁**）
-**关联 spec:** `.scratch/customer-profile-stuck-locator/spec.md`
+**关联 spec:** `./spec.md`（同目录；2026-12-17 随 spec/工单/PRD 整体归档至 `.scratch/archive/2026/customer-profile-stuck-locator/`）
 **适用范围:** 01–09 全部工单，尤其供 02–09 并行开发时对齐
 **冻结原则:** 字段名、类型、枚举值、路径一经确认**不再变更**；确需变更由维护者先改本文件、再同步工单，各工单不得自行改名。
 
@@ -17,7 +17,7 @@
 |---|---|---|
 | 后端 | `C:\Users\22595\etailerhub-workspace\ehub-dev\ehub-ai-workbench` | 新模块包 `com.etailerhub.ehub.ai.workbench.analysis.stuckpoint`；DDL `doc/sql/ai_customer_stuck_point.sql`；tenant 只读实体/Mapper 落 `external/tenant` |
 | 前端 | `C:\Users\22595\etailerhub-workspace\ehub-web` | 画像页 `src/views/ai/expert/customerProfile/`（`fulfillment.vue` + `index.vue`）；新增 API `src/api/agent/stuckPoint.js` |
-| PRD/Spec | `C:\Users\22595\etailerhub-workspace\ehub-ai-workbench-prd` | PRD `plans/`、spec 与工单 `.scratch/customer-profile-stuck-locator/` |
+| PRD/Spec | `C:\Users\22595\etailerhub-workspace\ehub-ai-workbench-prd` | PRD、spec、工单、contract 同目录：`.scratch/archive/2026/customer-profile-stuck-locator/`（2026-12-17 归档；解冻时整个目录移回 `.scratch/customer-profile-stuck-locator/`，PRD 回 `plans/`） |
 
 - 后端为单 Maven 工程（`src/main/java` + `src/main/resources`，`pom.xml`）；前端为独立 Vue 工程，API 统一 `import fetch from 'utils/fetch'`。
 - 后端独立子模块包名 **`analysis.stuckpoint`**，与 `analysis.customerprofile` / `analysis.intllogistics` 同层，**不并入画像包**；分层 `controller` / `service` / `schedule` / `mq` / `entity` / `mapper` / `vo` / `enums`。

@@ -2,7 +2,7 @@
 
 > 状态：**v0.7 草案待评审** — 2026-11-30
 > 版本演进：v0.1（写旧 `price_info` 元素）→ v0.2（r2：LLM 落 workbench、仅图片、只输出 SKU+价、解析后绑定、覆盖/新增）→ v0.3（r3：独立新表 `supplier_offline_agreement_price`）→ v0.4（r4+r5：解析结果不落库、接口直出前端；轻量操作日志；放弃批次撤销；单值价；下游读取不在本范围）→ v0.5（Q40–Q44：一图多 SKU、低置信不拦截、goods 提交强校验、日志沿用审计惯例、成本仅告警）→ v0.6（r6：取消操作日志表，只打应用日志；幂等改为依赖主表唯一键）→ **v0.7（Q46–Q49：workbench 侧以 `agent` 顶层模块承载，定位为「以 Agent 角色对 tenant 提供服务」；`agent/agreement-price` 扁平组织；AI 公共层待 analysis 能力迁入时再抽；HTTP 出口归 `open` 薄适配层）**
-> 决策记录：`plans/offline-agreement-price-ai-import-interview.md`。生效决策 = r2 表 + Q21–Q37 + r4/r5 表 + Q40–Q44 + Q46–Q49；被覆盖的旧条目保留编号仅为溯源。
+> 决策记录：`./offline-agreement-price-ai-import-interview.md`。生效决策 = r2 表 + Q21–Q37 + r4/r5 表 + Q40–Q44 + Q46–Q49；被覆盖的旧条目保留编号仅为溯源。
 > 需求来源：TAPD [1136062570001009838【新功能】供应商协议价新增线下协议价录入（LLM 解析图片/表格）](https://www.tapd.cn/36062570/prong/stories/view/1136062570001009838)
 
 ## Problem Statement

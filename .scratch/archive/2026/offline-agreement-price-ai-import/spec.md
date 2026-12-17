@@ -2,9 +2,9 @@
 
 Status: ready-for-agent
 
-PRD: `plans/offline-agreement-price-ai-import-prd.md`（v0.7）
+PRD: `./offline-agreement-price-ai-import-prd.md`（v0.7）
 实现工单: `issues/01`–`issues/07`（依赖序：01/02 可并行 → 03 → 04 → 05 → 06 → 07）
-决策溯源: `plans/offline-agreement-price-ai-import-interview.md`（Q1–Q50 + r2–r6 修订表）
+决策溯源: `./offline-agreement-price-ai-import-interview.md`（Q1–Q50 + r2–r6 修订表）
 需求来源: TAPD [1136062570001009838](https://www.tapd.cn/36062570/prong/stories/view/1136062570001009838)
 涉及仓库: ehub（Java 后端，主实现）、ehub-web（Vue2 前端）、**ehub-ai-workbench**（新建 `agent` 模块）
 

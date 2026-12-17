@@ -1,6 +1,6 @@
 # 定时任务 — 交互草图 / 信息架构
 
-> 模块：scheduled-task ｜ 关联：PRD 母本 `plans/scheduled-task-prd.md`（v1.0）｜ 需求 `requirements/scheduled-task/01~05` ｜ 状态：**定稿 r1（2026-08-24，草图评审通过；含同日两处修订：cron 独立成列、P2 执行时间两段式）**
+> 模块：scheduled-task ｜ 关联：PRD 母本 `../../2026/scheduled-task/scheduled-task-prd.md`（v1.0）｜ 需求 `requirements/scheduled-task/01~05` ｜ 状态：**定稿 r1（2026-08-24，草图评审通过；含同日两处修订：cron 独立成列、P2 执行时间两段式）**
 >
 > 2026-08-22 产出的初版原型（`.pen` + PNG）因跳过草图/评审两步已于 2026-08-24 废弃删除；本文件为标准链路正向重启后的交互草图基线。
 >

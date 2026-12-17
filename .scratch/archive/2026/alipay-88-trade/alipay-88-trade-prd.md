@@ -1,6 +1,6 @@
 # PRD: 88生意通担保交易（alipay-88-trade）v1.2
 
-> 对应 TAPD 需求（88生意通：1688 平台大额线下采购担保交易）。访谈溯源见 `plans/alipay-88-trade-interview.md`（Q1–Q24，下文引用 `Qn` 均指向该文件）。
+> 对应 TAPD 需求（88生意通：1688 平台大额线下采购担保交易）。访谈溯源见 `./alipay-88-trade-interview.md`（Q1–Q24，下文引用 `Qn` 均指向该文件）。
 > Spike 发现（2026-09-16）：官方 API 清单已验证，结论见 Further Notes「Spike 发现」及 Implementation Decisions 中标注「Spike」的条目。
 > 版本：v1.0 初稿 → v1.1 Spike 官方 API 验证 → v1.2 行业方案发现（发货/确认收货消息存在、物流查询 API、线下申请门槛），状态机相应修正。
 

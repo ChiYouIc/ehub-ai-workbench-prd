@@ -12,18 +12,15 @@ ehub-ai-workbench-prd/
 ├── AGENTS.md                # 流程纪律（agent 必读：skill 原生链路 / tracker 配置 / 硬规则）
 ├── CONTEXT.md               # 领域模型（核心概念、关系、生命周期、不变量）
 ├── GLOSSARY.md              # 领域术语表（全工程统一用语）
-├── plans/                   # PRD 母本 + 访谈记录（write-a-prd 原生产出）
-│   ├── ai-chat-sse-prd.md   #   AI Chat v1 PRD（已定版 v1.2）
-│   ├── chat-conversation-management-prd.md # 会话组与对话内容管理 PRD（v1.0）
-│   ├── chat-conversation-content-prd.md    # 会话内容管理（只读查询）PRD（v1.0）
-│   ├── scheduled-task-prd.md #   定时任务 PRD（v1.0）
-│   ├── model-config-prd.md  #     模型配置管理 PRD（v1.0）+ model-config-interview.md（Q1–Q34）
-│   └── customer-profile/    #   用户画像域（PRD v1.3 草案待审 + interview Q1–Q28）
-│   （每个 feature 另有 <feature>-interview.md：Qn 问题原文/选项/推荐/用户答案，Qn 溯源单一事实源）
+├── plans/                   # **活跃** PRD 母本 + 访谈记录（write-a-prd 原生产出；当前为空）
+│   （特性归档后，PRD + interview 随 spec/工单一起移入 .scratch/archive/<年份>/<feature>/）
 ├── docs/
 │   ├── agents/              # skill 配置（issue tracker / triage 标签 / 域文档 / work items）
-│   └── adr/                 # ADR（跨模块持久技术决策，按需懒创建；当前尚无）
+│   └── adr/                 # ADR（跨模块持久技术决策，按需懒创建；当前无）
 └── .scratch/                # 本地 markdown issue tracker（见 docs/agents/issue-tracker.md）
+    └── archive/             # 归档（只读历史，PRD 随 spec 一起归档）
+        ├── 2026/            #   2026-12-17 全量归档：13 个 feature 的 PRD + spec + 工单（见 archive/2026/README.md）
+        └── {designs,requirements,specs}/  # 早期特性（AI Chat / 会话 / 定时任务 / 模型配置 / 画像）产物
 ```
 
 ## 文档流程（skill 原生链路）
@@ -86,20 +83,30 @@ flowchart LR
 |---|---|
 | PRD 版本 | `v主.次`（定版后小改动升次版本） |
 | 用语 | 以 `GLOSSARY.md` 为准，文档间术语保持一致 |
-| 文件名 | PRD `plans/<feature>-prd.md`；访谈 `<feature>-interview.md`；ADR `docs/adr/NNNN-*.md`；spec `.scratch/<feature>/spec.md`；工单 `.scratch/<feature>/issues/NN-<slug>.md` |
-| 决策可追溯 | 关键决策标注访谈问题号（如 Q5），问题原文见 `plans/<feature>-interview.md` |
+| 文件名 | **活跃**：PRD `plans/<feature>-prd.md`、访谈 `<feature>-interview.md`、spec `.scratch/<feature>/spec.md`、工单 `.scratch/<feature>/issues/NN-<slug>.md`；**归档**：以上四类一起进 `.scratch/archive/<年份>/<feature>/`；ADR 始终 `docs/adr/NNNN-*.md` |
+| 决策可追溯 | 关键决策标注访谈问题号（如 Q5），问题原文见同目录 `<feature>-interview.md`（活跃期在 `plans/`，归档后随 PRD 移动） |
 | Tracker | 本地 markdown：`.scratch/<feature>/`（`docs/agents/issue-tracker.md` 为单一事实源） |
-| 需求变更 | 先改 PRD / spec 再开发（母本在 `plans/`，spec 与工单在 `.scratch/`） |
+| 需求变更 | 先改 PRD / spec 再开发（活跃期母本在 `plans/`，spec 与工单在 `.scratch/`） |
+| 归档 | PRD **不是**永久留在 `plans/`：特性收敛或冻结时，PRD + interview 随 spec/工单一起 `git mv` 到 `.scratch/archive/<年份>/<feature>/`，保持"一个特性一个目录"自包含。规则见 `docs/agents/work-items.md`「归档」节 |
 
 ## 当前文档索引
 
-| 模块 | PRD 母本 | 状态 |
+> 2026-12-17 起 `plans/` 为空：全部特性已归档至 `.scratch/archive/2026/<feature>/`，每个目录**自包含** PRD + interview + spec + 工单。完整清单见 [`.scratch/archive/2026/README.md`](.scratch/archive/2026/README.md)。
+
+| 模块 | PRD 母本（归档目录） | 状态 |
 |---|---|---|
-| AI 对话 v1 | `plans/ai-chat-sse-prd.md`（v1.2） | 已定版 |
-| 会话组与对话内容管理 v1 | `plans/chat-conversation-management-prd.md`（v1.0） | 已定版 |
-| 会话内容管理（只读查询）v1 | `plans/chat-conversation-content-prd.md`（v1.0） | 已定版，并入上模块实现 |
-| 定时任务 v1 | `plans/scheduled-task-prd.md`（v1.0） | 已定版 |
-| 模型配置管理 v1 | `plans/model-config-prd.md`（v1.0）+ `model-config-interview.md`（Q1–Q34） | 已定版 |
-| 用户画像（新用户转化）v1 | `plans/customer-profile/customer-profile-prd.md`（v1.3 草案待审）+ `customer-profile-interview.md`（Q1–Q28） | PRD 草案待审 |
-| 供应商线下协议价 AI 录入 | `plans/offline-agreement-price-ai-import-prd.md`（v0.7）+ `offline-agreement-price-ai-import-interview.md`（Q1–Q50 + r2–r6） | PRD 草案 · spec [`.scratch/offline-agreement-price-ai-import/spec.md`](.scratch/offline-agreement-price-ai-import/spec.md) (ready-for-agent) · 工单 [`.scratch/offline-agreement-price-ai-import/issues/`](.scratch/offline-agreement-price-ai-import/issues/) 01–07 |
-| 自研 Agent 对话（agent-chat） | —（启动时经 grill-with-docs + write-a-prd 起草） | v2 规划 |
+| AI 对话 v1 | [`.scratch/archive/2026/ai-chat-sse/`](.scratch/archive/2026/ai-chat-sse/) `ai-chat-sse-prd.md`（v1.2） | 已定版 · 产物见 [`archive/specs/ai-chat-spec.md`](.scratch/archive/specs/ai-chat-spec.md) |
+| 会话组与对话内容管理 v1 | [`.scratch/archive/2026/chat-conversation-management/`](.scratch/archive/2026/chat-conversation-management/)（v1.0） | 已定版 · 产物见 [`archive/specs/chat-conversation-spec.md`](.scratch/archive/specs/chat-conversation-spec.md) |
+| 会话内容管理（只读查询）v1 | [`.scratch/archive/2026/chat-conversation-content/`](.scratch/archive/2026/chat-conversation-content/)（v1.0） | 已定版，并入上模块实现 |
+| 定时任务 v1 | [`.scratch/archive/2026/scheduled-task/`](.scratch/archive/2026/scheduled-task/)（v1.0） | 已定版 · 产物见 [`archive/requirements/scheduled-task/`](.scratch/archive/requirements/scheduled-task/) |
+| 模型配置管理 v1 | [`.scratch/archive/2026/model-config/`](.scratch/archive/2026/model-config/)（v1.0）+ interview（Q1–Q34） | 已定版 · 产物见 [`archive/requirements/model-config/`](.scratch/archive/requirements/model-config/) |
+| 用户画像（新用户转化）v1 | [`.scratch/archive/2026/customer-profile/`](.scratch/archive/2026/customer-profile/)（v1.3 草案待审）+ interview + skill.md | PRD 草案待审 · 产物见 [`archive/requirements/customer-profile/`](.scratch/archive/requirements/customer-profile/) |
+| 用户画像付款/履约异常（卡点定位） | [`.scratch/archive/2026/customer-profile-stuck-locator/`](.scratch/archive/2026/customer-profile-stuck-locator/)（v1.5 定稿待评审） | 归档 · spec + 工单 01–09 + contract.md |
+| 供应商线下协议价 AI 录入 | [`.scratch/archive/2026/offline-agreement-price-ai-import/`](.scratch/archive/2026/offline-agreement-price-ai-import/)（v0.7）+ interview（Q1–Q50 + r2–r6） | 归档 · spec + 工单 01–07 |
+| 线下付款分期付款 | [`.scratch/archive/2026/offline-payment-installment/`](.scratch/archive/2026/offline-payment-installment/)（v0.4）+ interview（Q1–Q25） | 归档 · spec + 工单 01–08 + map.md（07 已完成） |
+| 国际端售后监控 P1 | [`.scratch/archive/2026/intl-after-sales-monitor-p1/`](.scratch/archive/2026/intl-after-sales-monitor-p1/)（v0.6）+ interview | 归档 · spec + 工单 00–11 |
+| 1688 复购合约价接入 | [`.scratch/archive/2026/repurchase-contract-price/`](.scratch/archive/2026/repurchase-contract-price/)（无 PRD，TAPD 需求 1009339，spec 即母本） | 归档 · spec + 工单 01–02 |
+| 88 生意通担保交易 | [`.scratch/archive/2026/alipay-88-trade/`](.scratch/archive/2026/alipay-88-trade/)（v1.2）+ interview（Q1–Q24） | 归档 · spec（未拆工单） |
+| 已退款产品自动拆单并下架订单 | [`.scratch/archive/2026/refunded-sku-split-takeoff/`](.scratch/archive/2026/refunded-sku-split-takeoff/)（无 PRD，TAPD 需求 1008539） | done（2026-09-14）· spec + 工单 01–03 |
+| 供应商收款账户支付宝对公限制 | [`.scratch/archive/2026/offline-payment-private-account-gate/`](.scratch/archive/2026/offline-payment-private-account-gate/)（无 PRD，TAPD 需求 1009401） | done（2026-09-14）· spec + 工单 01–02 |
+| 自研 Agent 对话（agent-chat） | —（启动时经 grill-with-docs + write-a-prd 起草，落 `plans/`） | v2 规划 |

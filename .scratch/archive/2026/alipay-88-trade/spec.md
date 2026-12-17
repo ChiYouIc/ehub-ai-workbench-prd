@@ -2,7 +2,7 @@
 
 Status: ready-for-agent
 
-溯源：PRD 母本 `plans/alipay-88-trade-prd.md`（v1.2，含访谈 Q1–Q24、Spike 官方 API 验证结论与行业方案修正）；访谈记录 `plans/alipay-88-trade-interview.md`。术语以 `GLOSSARY.md`「88生意通」词条为准。
+溯源：PRD 母本 `./alipay-88-trade-prd.md`（v1.2，含访谈 Q1–Q24、Spike 官方 API 验证结论与行业方案修正）；访谈记录 `./alipay-88-trade-interview.md`。术语以 `GLOSSARY.md`「88生意通」词条为准。
 
 ## Problem Statement
 

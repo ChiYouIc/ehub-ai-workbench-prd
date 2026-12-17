@@ -2,7 +2,7 @@
 
 > 状态：**v1.0（已定版）** — 2026-08-20
 > 决策记录：Q1–Q18 已于 2026-08-20 访谈确认（用户采纳全部推荐答案），草案经用户终审通过，定版 v1.0。
-> 前置母本：`plans/ai-chat-sse-prd.md`（AI Chat v1，会话组/内容数据已落库）。
+> 前置母本：`../ai-chat-sse/ai-chat-sse-prd.md`（AI Chat v1，会话组/内容数据已落库）。
 > 本 PRD 覆盖 v1 Out of Scope 的「会话组列表/重命名/删除 + 历史消息查询」两项。
 
 ## Problem Statement

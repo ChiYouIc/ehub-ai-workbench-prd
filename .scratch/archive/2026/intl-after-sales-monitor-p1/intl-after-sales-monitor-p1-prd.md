@@ -1,7 +1,7 @@
 # PRD: 国际端售后监控第一期（AI 建议动作标准化 × 售后命中标记 × 人工比对 × 能力迁 workbench）
 
 > 状态：**v0.6 草案待评审** — 2026-09-17
-> 决策记录：Q1–Q7 初轮 + Q8–Q27 第二轮（提示词重写 + 独立建表 + 命中标记）+ Q28–Q37 第三轮（AI 分析能力迁移至 ehub-ai-workbench，架构决策见 `docs/adr/0001-intl-logistics-ai-analysis-migration.md`）+ Q38 第四轮（对齐生产 prompt：输出保留 6 字段）+ Q40 第六轮（新表冗余查询列）+ Q41 第七轮（输入侧物流公司反馈走仓库既有接口例外），均见 `plans/intl-after-sales-monitor-p1-interview.md`。
+> 决策记录：Q1–Q7 初轮 + Q8–Q27 第二轮（提示词重写 + 独立建表 + 命中标记）+ Q28–Q37 第三轮（AI 分析能力迁移至 ehub-ai-workbench，架构取舍与否决备选见 Implementation Decisions「能力迁移」条）+ Q38 第四轮（对齐生产 prompt：输出保留 6 字段）+ Q40 第六轮（新表冗余查询列）+ Q41 第七轮（输入侧物流公司反馈走仓库既有接口例外），均见 `./intl-after-sales-monitor-p1-interview.md`。
 > 需求来源：TAPD [1136062570001009428](https://www.tapd.cn/tapd_fe/36062570/story/detail/1136062570001009428)，父需求 1136062570001009416【功能完善】国际物流监控+主动售后。
 
 ## Problem Statement
@@ -39,9 +39,9 @@
 - **动作词表**：9 项（见 Solution）；售后配置侧 4 项更名对齐，AI 侧全 9 项可选；词表为系统常量，两侧共用一份定义
 - **提示词整体重写**：输出保留 6 字段（Q38）——`风险等级`（枚举：高风险/有风险/已成功）+ `风险评估` + `进度总结` + `建议动作`（改为**数组**，必须全部命中 9 项词表，任一越界视为解析失败）+ `最新物流轨迹` + `物流公司反馈`；建议动作独立列，其余 4 字段存 summary JSON，现有展示不回退；风险判定优先级规则（已成功六条细则 / 高风险 / 有风险）从生产提示词原样继承
 - **AI 分析独立表**：国际物流监控场景专用（其他场景仍用 `ai_task_progress` 不动）；建在 tenant 库；表结构对齐 `ai_customer_profile` 纪律——控制面（`run_state` 行级抢占，增量×全量并发幂等）/ 数据面（订单号、监控记录 ID、风险等级、建议动作独立字段数组、summary JSON、**冗余查询列**，仅成功覆盖）/ 失败面（失败标记 + 失败类型区分 JSON 非法/词表越界/调用异常 + 连续失败熔断，失败不动数据面）/ token 审计；Q40+r2 冗余查询列＝订单号/客户订单号、客户、跟踪号、仓库、跟单员、监控状态（初始跟踪号/子状态/是否已付款/是否有售后/仓库售后单未作查询使用，不冗余；展示字段不冗余），时效靠监控更新触发重分析刷新；**仅最新一版，重分析覆盖**
-- **能力迁移（ADR-0001）**：分析执行（MQ 消费 + 定时全量扫描）、AI 监控分析新表、分析结果查询接口全部迁 ehub-ai-workbench；ehub 仅在监控保存时发增量消息；售后命中标记同步 job 仍归 ehub 监控域
+- **能力迁移（Q28–Q37）**：分析执行（MQ 消费 + 定时全量扫描）、AI 监控分析新表、分析结果查询接口全部迁 ehub-ai-workbench；ehub 仅在监控保存时发增量消息；售后命中标记同步 job 仍归 ehub 监控域。**否决的备选方案**：① workbench 直接消费老队列——两套序列化（fastjson/Jackson）与 ack 体系冲突，且老拓扑无 DLQ 保护；② ehub 转发桥接——多一跳、长期多余；③ 数据访问走 Feign 聚合接口——ehub 需新建大 VO 接口，而 workbench 已有直连 tenant 库先例（客户画像），直连只读 mapper 成本更低；④ 查询接口留 ehub / ehub 直读新表——跨服务共库读边界模糊，intIndex 按动作筛选需监控表与分析表 join，两表同在 tenant 库，查询整体迁 workbench 一步到位
 - **MQ 对接（改发布侧）**：ehub 发布点（SaveHandler.aiAnalyze 等）改发 workbench 交换机 `ai.analysis`，新路由键 `analysis.monitor.intl-logistics`；workbench 按客户画像先例（Jackson 序列化、手动 ack、DLQ）建队列消费；老交换机老队列停用
-- **数据访问**：workbench 直连 tenant 库（动态多数据源已有），分析所需表建只读 mapper 直查，客户画像先例；不走 Feign 聚合接口。例外：输入侧「物流公司反馈」经仓库服务既有 HTTP 接口 `/warehouse/queryAfterSalesLogistics`（`ehub-logistics`）获取，复用 workbench 既有 `RestClient + LoadBalancerInterceptor` 服务调用模式（同 ehub-auth/ehub-admin 先例），不引入 openfeign；ADR-0001 否决的是 ehub 新建聚合大 VO 接口，与此不矛盾（Q41）
+- **数据访问**：workbench 直连 tenant 库（动态多数据源已有），分析所需表建只读 mapper 直查，客户画像先例；不走 Feign 聚合接口。例外：输入侧「物流公司反馈」经仓库服务既有 HTTP 接口 `/warehouse/queryAfterSalesLogistics`（`ehub-logistics`）获取，复用 workbench 既有 `RestClient + LoadBalancerInterceptor` 服务调用模式（同 ehub-auth/ehub-admin 先例），不引入 openfeign；能力迁移决策否决的是 ehub 新建聚合大 VO 接口，与此不矛盾（Q41）
 - **存量不迁移**：发布即切换（新提示词输出为新格式，双跑比对无意义）；切换后对 `monitor_abnormal_international_logistics` 存量整体重分析一次写入新表；`ai_task_progress` 历史数据由既有定时任务清除；稳定后删除 ehub 旧链路代码（AiTaskReveiver 对应消费方法、分析服务、AiReportTask 对应任务），不留双轨
 - **查询接口迁移**：`/ai/afterSales` 国际物流监控查询与 intIndex 列表查询接口迁 workbench（监控表与分析表同在 tenant 库，按动作筛选 join 一步到位）；intIndex 页面其余操作接口留 ehub；ehub-web 网关改路由
 - **提示词存储**：沿用 `ai_analysis_prompt` 表（跨服务共表），保留运营可改提示词/词表能力；重写后的 9 动作词表版提示词入库
@@ -79,7 +79,7 @@
 - **动作词表与配置语义映射**（实现期参考）：物流赔偿 ← 物流商赔付（`ar_logistics_compensation`）；退款 ← 快速退款/自动退款（`auto_refund`）；商品补发/物流查询 ← 自动售后（`auto_after_sale` + 审批模板）；精确映射在 spec 阶段与配置页核对后固化
 - **现状代码锚点**：售后配置 = `after_sales_auto_task_setting`（`/afterSalesAutoTaskSetting/` 维护）；同步链路 = 各异常 Executor（未签收/国内退件/海外退件/投递失败等）；AI 分析迁出源 = `AiMonitorAbnormalInternationalLogisticsAnalysisService` + `AiTaskReveiver.mqInternationLogisticsMonitorHandler` + `AiReportTask` + `ai_task_progress`；迁入目标工程 = ehub-ai-workbench（客户画像先例：`ai.analysis` 交换机、手动 ack + DLQ、动态多数据源直连 tenant 库、`ai_customer_profile` 落 tenant 库）；前端 = `intIndex.vue`、`/ai/afterSales`
 - **旧方案废弃说明（v0.1 → v0.2）**：v0.1 的「订单级三分类（一致/仅规则/仅AI）+ 服务端集合对比」被 Q11 推翻，改为两侧动作并排展示、人工比对；「AI 命中以存在分析记录为口径」被 Q22 三字段输出取代（Q22 的三字段口径又被 Q38 细化为 6 字段）
-- **变更说明（v0.2 → v0.3）**：AI 分析侧从 ehub 原地改造改为整体迁 ehub-ai-workbench（Q28–Q37，ADR-0001）；查询接口随迁、网关改路由；提示词改沿用 `ai_analysis_prompt` 表（Q33 推翻 v0.2 的硬编码倾向）
+- **变更说明（v0.2 → v0.3）**：AI 分析侧从 ehub 原地改造改为整体迁 ehub-ai-workbench（Q28–Q37，否决备选见 Implementation Decisions「能力迁移」条）；查询接口随迁、网关改路由；提示词改沿用 `ai_analysis_prompt` 表（Q33 推翻 v0.2 的硬编码倾向）
 - **变更说明（v0.3 → v0.4）**：输出结构对齐生产 prompt 现状（Q38）——三字段改为 6 字段，建议动作数组独立列 + 其余 5 字段进 summary JSON，现有展示不回退；风险判定优先级规则原样继承
 - **变更说明（v0.4 → v0.5）**：新表重新设计为携带冗余查询列（Q40）——筛选键对齐现列表筛选参数集冗余进新表，展示字段不冗余；查询主表仍为监控表（保未分析行空态），动作筛选可下推新表；时效靠更新触发重分析刷新。r2 修订：仅保留 AI 分析页面实际查询使用的字段（初始跟踪号/子状态/是否已付款/是否有售后/仓库售后单不冗余）
 - **后续衔接**：人工比对结论（动作级一致率、差异类型分布）作为父需求二期置信度阈值与灰度方案的输入；新表预留升级空间（若二期需要历史版本可加版本列，不改架构）

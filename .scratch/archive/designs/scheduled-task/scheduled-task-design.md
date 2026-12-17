@@ -1,6 +1,6 @@
 # Design — 定时任务 v1（/task 六接口 + 调度执行）
 
-> 关联：PRD 母本 `plans/scheduled-task-prd.md` (v1.0) ｜ 需求 `requirements/scheduled-task/04-数据模型.md`（01~03/05 拆解中） ｜ 交互设计 `designs/scheduled-task/scheduled-task-ia.md`（草图+关卡①）+ `-ui-spec.md`（UI 设计文档，继承 `designs/ui-baseline.md` 工程 UI 基线）——高保真原型待产出 ｜ 状态：**v1.0（2026-08-22，随 PRD 定版；设计验收关卡②待原型完成后执行）**
+> 关联：PRD 母本 `../../2026/scheduled-task/scheduled-task-prd.md` (v1.0) ｜ 需求 `requirements/scheduled-task/04-数据模型.md`（01~03/05 拆解中） ｜ 交互设计 `designs/scheduled-task/scheduled-task-ia.md`（草图+关卡①）+ `-ui-spec.md`（UI 设计文档，继承 `designs/ui-baseline.md` 工程 UI 基线）——高保真原型待产出 ｜ 状态：**v1.0（2026-08-22，随 PRD 定版；设计验收关卡②待原型完成后执行）**
 >
 > 本文使用深模块（deep module）/接口/seam 词汇。决策可溯源至母本访谈问题号（Qxx）与 Implementation Decisions 编号（决策 N）。
 >
@@ -204,6 +204,6 @@ sequenceDiagram
 
 ### 9.3 文档齐套
 
-PRD（`plans/scheduled-task-prd.md` v1.0）／requirements 01–05／ia（含草图 wireframe.pen）／高保真原型（pages.pen + PNG）／ui-spec／design 六件齐套 ✅
+PRD（`../../2026/scheduled-task/scheduled-task-prd.md` v1.0）／requirements 01–05／ia（含草图 wireframe.pen）／高保真原型（pages.pen + PNG）／ui-spec／design 六件齐套 ✅
 
 **结论：通过关卡②，可进入开发实现。**

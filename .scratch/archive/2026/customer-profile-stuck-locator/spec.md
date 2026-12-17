@@ -1,8 +1,8 @@
 # Spec: 用户画像增加付款异常与履约异常（卡点定位）
 
 Status: ready-for-agent
-Source PRD: `plans/customer-profile-stuck-locator-prd.md`（v1.6，2026-11-04）
-决策溯源: `plans/customer-profile-stuck-locator-interview.md`（D1–D27）
+Source PRD: `./customer-profile-stuck-locator-prd.md`（v1.6，2026-11-04）
+决策溯源: `./customer-profile-stuck-locator-interview.md`（D1–D27）
 Created: 2026-11-04
 Reviewed: 2026-11-04（全量交互式评审，结论见「评审结论」节）
 工单与契约: `issues/01–09-*.md`、并行声明桥梁 `contract.md`（前后端/跨工单冻结字段与路径）
@@ -38,7 +38,7 @@ Workspace: 后端 `C:\Users\22595\etailerhub-workspace\ehub-dev\ehub-ai-workbenc
 ## Implementation Decisions
 
 > 来源标注见 PRD 决策 1–22 与 interview D1–D27；本节只写**实现约束与口径**。
-> 工程路径与落点（后端/前端/本 PRD 仓库）**统一声明在 [contract.md §0](../contract.md)**，不在此重复。
+> 工程路径与落点（后端/前端/本 PRD 仓库）**统一声明在 [contract.md §0](./contract.md)**，不在此重复。
 
 ### 模块与分层
 

@@ -59,8 +59,8 @@
 ## Q7 产物落点确认
 
 - 选项：
-  - A. `plans/intl-after-sales-monitor-p1-prd.md` + 同名 `-interview.md`
-  - B. `plans/intl-after-sales-monitor-prd.md`（不加 p1 后缀）
+  - A. `./intl-after-sales-monitor-p1-prd.md` + 同名 `-interview.md`
+  - B. `intl-after-sales-monitor-prd.md`（不加 p1 后缀；**已被 A 否决**，文件不存在）
 - 推荐答案：A
 - **用户答案：A（确认，intl-after-sales-monitor-p1）**
 
@@ -269,8 +269,8 @@
 
 ## Q41 输入侧「物流公司反馈」的数据来源（仓库服务调用例外）
 
-- 背景：工单 02 验收要求「分析输入与旧链路口径一致（数据面全量）」。代码勘察旧链路 `buildLogisticsUserPrompt` 六段输入中「物流公司反馈」一行来自 `approvalService.getQueryAfterSalesLogisticsMessage(orderId)` → `ApprovalWarehouseAfterSalesComponent.getQueryAfterSalesLogistics` → **Feign 调 `ehub-logistics` 既有接口 `/warehouse/queryAfterSalesLogistics`**（按 `orders.int_original_logistics_number` + 仓库关联配置组装请求）。而 spec/ADR-0001 定的 workbench 数据访问口径是「直连 tenant 库只读 mapper，不走 Feign」，五源清单（监控/订单/物流/审批售后工单/订单备注）不含仓库服务
+- 背景：工单 02 验收要求「分析输入与旧链路口径一致（数据面全量）」。代码勘察旧链路 `buildLogisticsUserPrompt` 六段输入中「物流公司反馈」一行来自 `approvalService.getQueryAfterSalesLogisticsMessage(orderId)` → `ApprovalWarehouseAfterSalesComponent.getQueryAfterSalesLogistics` → **Feign 调 `ehub-logistics` 既有接口 `/warehouse/queryAfterSalesLogistics`**（按 `orders.int_original_logistics_number` + 仓库关联配置组装请求）。而 spec 与 PRD「能力迁移」条定的 workbench 数据访问口径是「直连 tenant 库只读 mapper，不走 Feign」，五源清单（监控/订单/物流/审批售后工单/订单备注）不含仓库服务
 - 选项：A workbench 调仓库既有接口（复用 `RestClient + LoadBalancerInterceptor` 先例，输入口径与旧链路完全一致）；B 输入侧该行固定「无」（纯只读 mapper，但与旧链路输入不一致，AI 少一个判断依据）；C 先调研 tenant 库有无仓库反馈同构落库表可 SQL 化替代
-- 推荐答案：A（ADR-0001 否决的是 ehub 新建聚合大 VO 接口，不是禁止调既有接口；`RestClient` 模式在 workbench 已有 ehub-auth/ehub-admin 先例，不引入 openfeign）
+- 推荐答案：A（能力迁移决策否决的是 ehub 新建聚合大 VO 接口，不是禁止调既有接口；`RestClient` 模式在 workbench 已有 ehub-auth/ehub-admin 先例，不引入 openfeign）
 - **用户答案：A（调仓库既有接口；先改 spec 再实现）**
 - 落地口径：请求组装所需 `int_original_logistics_number`、`self_logistics_warehouse`、`self_logistics_settings` 均从 tenant 库只读直查；接口失败/空单号按「无」兜底不阻断分析（对齐旧链路空串兜底）；PRD「数据访问」条目与 spec「workbench 侧」已同步补例外条款

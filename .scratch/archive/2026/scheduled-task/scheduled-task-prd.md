@@ -5,7 +5,7 @@
 > 终审修订 r2：部署形态更正为**多实例共库**（推翻 Q1 单实例前提）——互斥机制改为 DB 行级原子抢占，跨实例同一任务至多一个执行（详见「调度与执行」1/3/5/6）。
 > 终审修订 r3：多实例负载分布**不保证均匀**定为 v1 接受边界（退化信号=「池满放弃触发」日志频率）；均匀分布优化、执行历史流水表（另扩展表）、执行看板列入 **v2 计划**——看板数据作为是否进一步优化执行策略的评估依据。
 > 终审确认：r3 随终稿一并通过；残留小决策三项确认采纳（见 Further Notes）。
-> 前置母本：`plans/ai-chat-sse-prd.md`（AI Chat v1，聊天轮次落库结构）、`plans/chat-conversation-management-prd.md`（会话管理，type 过滤原决策）。
+> 前置母本：`../ai-chat-sse/ai-chat-sse-prd.md`（AI Chat v1，聊天轮次落库结构）、`../chat-conversation-management/chat-conversation-management-prd.md`（会话管理，type 过滤原决策）。
 
 ## Problem Statement
 

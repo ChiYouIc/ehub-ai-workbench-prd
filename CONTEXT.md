@@ -35,7 +35,7 @@
 
 ### 用户画像领域（原客户画像域）
 
-用户画像领域负责把新用户（已注册且未消费）的画像转化为结构化产出，支撑销售转化。原销售转化画像（customer-profile-sales）与运营画像（customer-profile-ops）两模块已于 2026-08-26 废弃、2026-08-27 删除（git 历史可溯）；现役模块为「用户画像（customer-profile，新用户转化）」，决策见 `plans/customer-profile/customer-profile-interview.md`（Q1–Q28）。
+用户画像领域负责把新用户（已注册且未消费）的画像转化为结构化产出，支撑销售转化。原销售转化画像（customer-profile-sales）与运营画像（customer-profile-ops）两模块已于 2026-08-26 废弃、2026-08-27 删除（git 历史可溯）；现役模块为「用户画像（customer-profile，新用户转化）」，决策见 `.scratch/archive/2026/customer-profile/customer-profile-interview.md`（Q1–Q28）。
 
 - **画像客户（新用户）**是画像的分析对象：已注册且未消费（无已支付订单）的平台客户。首单支付成功即出池；出池后画像冻结保留可回看。它不是本系统的业务用户，画像不服从业务用户归属隔离（平台级可见）。
 - **转化阶段**是画像的硬分流维度：未绑店 / 已绑店未首单，决定策略与话术的生成方向。

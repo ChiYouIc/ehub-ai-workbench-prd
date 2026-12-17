@@ -1,5 +1,5 @@
 Status: ready-for-agent
-PRD: plans/offline-payment-installment-prd.md (v0.4)
+PRD: ./offline-payment-installment-prd.md (v0.4)
 Source: TAPD story 1136062570001009255「【功能完善】线下付款分期付款」（HyperSKU 工作区 36062570，子需求 1136062570001009277 已拒绝仅作参考）
 
 # 线下付款分期付款
@@ -98,7 +98,7 @@ Source: TAPD story 1136062570001009255「【功能完善】线下付款分期付
 ## Further Notes
 
 - **需求来源（TAPD）**：Story [1136062570001009255](https://www.tapd.cn/36062570/prong/stories/view/1136062570001009255)【功能完善】线下付款分期付款；创建人 hansy.chen 2026-08-13，当前 developing、优先级 High，处理人 owen.chi。子需求 1136062570001009277（线下付款的交互细节，rejected）记录的 4 个交互问题可作后续优化输入。
-- **访谈决策溯源**：全部决策见 `plans/offline-payment-installment-interview.md`（Q1–Q25；Q7 按钮命名被 Q20 修订为「付款」，Q9 库归属澄清为 tenant_100 schema 非多租户，Q21–Q23 为 2026-10-09 凭证追加轮，Q24 为 2026-10-09 关闭窗口收敛轮，Q25 为 2026-10-09 表单交互简化轮——付款类型选分期只填期数、金额自动均分末期补尾差、日期自动 +30 天、表单只读）。
+- **访谈决策溯源**：全部决策见 `./offline-payment-installment-interview.md`（Q1–Q25；Q7 按钮命名被 Q20 修订为「付款」，Q9 库归属澄清为 tenant_100 schema 非多租户，Q21–Q23 为 2026-10-09 凭证追加轮，Q24 为 2026-10-09 关闭窗口收敛轮，Q25 为 2026-10-09 表单交互简化轮——付款类型选分期只填期数、金额自动均分末期补尾差、日期自动 +30 天、表单只读）。
 - **待实现期核对项**：新表「工单 ID + 期次号联合唯一」约束按推荐方案落定，实现时与既有工单主表键型核对；分期表与补款单的关联字段命名与既有补款单结构对齐方式。
 - **财务口径衔接**：本 spec 的分期表数据（分期总金额、每期应收/实付）即财务口径改造的数据基础，另立需求时直接复用。
 - **既有能力锚点**：正常付款流程 = 现有线下付款工单支付链路的 **v1 手动完成**（最终审批节点「付款」主按钮 → `billPaymentComplete`：校验工单与登记记录 → 凭证+备注落 bill_payment → 账单置已付款 + 工单完成）；补款流程 = 既有补款工单（`supplierSupplementPay`：提交按交易号防重 → 审批通过 → `saveSpecialReimbursement` 执行 1688 自动下单/挂账 + 订单备注），现状**无凭证上传环节**，需为其新增。代码锚点已在 ehub/ehub-web 核对，详见图 1–图 3 标注。

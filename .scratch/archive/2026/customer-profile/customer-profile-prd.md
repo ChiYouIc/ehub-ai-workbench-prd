@@ -6,7 +6,7 @@
 > 修订记录：v1.1（2026-08-27）——数据契约 PII 脱敏：依据 `customer` / `customer_extend` 表结构核对数据工具出参，姓名/联系方式类 PII 原值不出参，完整度判定改布尔信号（决策 7/17/22、测试项 2 同步）。
 > 决策记录：Q1–Q28 已于 2026-08-26 四轮 Grilling 确认（Round 3 Q18–Q23、Round 4 Q24–Q28 按推荐执行），详见 [customer-profile-interview.md](customer-profile-interview.md)。
 > 本模块取代已废弃的 customer-profile-sales（一期销售转化画像）与 customer-profile-ops（二期运营画像）——两模块文档及 roadmap 排期访谈已于 2026-08-27 物理删除（git 历史 `9e66f39` 及之前可溯）。
-> 前置母本：`plans/scheduled-task-prd.md`（画像域共同模式来源：DB 行级原子抢占、token 审计纪律、覆盖式 upsert）；原 customer-profile-sales PRD（已删除，git 历史可溯）——卡片七区块线框与画像域质量基线沿用其定版口径，业务方指定新模块沿用该线框。
+> 前置母本：`../scheduled-task/scheduled-task-prd.md`（画像域共同模式来源：DB 行级原子抢占、token 审计纪律、覆盖式 upsert）；原 customer-profile-sales PRD（已删除，git 历史可溯）——卡片七区块线框与画像域质量基线沿用其定版口径，业务方指定新模块沿用该线框。
 > 前置依赖：下游 MCP 数据服务（1 个数据工具，随本需求同步开发）；百炼 Agent（MCP 工具 + skill 配置）；老系统用户检索接口（宿主前端接入）。
 
 ## Problem Statement
@@ -56,7 +56,7 @@
 ### 数据与下游
 
 5. **数据边界（Q4）**：v1 仅 `customer` + `customer_extend` 两表；行为日志数据工具 → v2
-6. **MCP 工具（Q8→Q24；v1.2 复核修订）**：下游最终 1 个工具——**复用既有 `customer detail` 命令**（MCP 脱敏接口 `/outer/mcp/customer/profile/detail`，两表合并），出参**含消费状态字段**（是否有已支付订单，口径归数据属主）与脱敏布尔信号（是否有联系方式/是否有姓名），已覆盖 v1.1 脱敏契约全部字段，**下游无需新增开发**；出参为**文案形态**（枚举命中映射表显文案、空值普通字段 `-` / 渠道字段 `--`、布尔「是/否」，出参参考见 ehub skill `customer/references/customer-detail.md`）；原「注册未消费清单」工具作废（池发现权归老系统，Q16）；正式契约随 spec（`.scratch/customer-profile/spec.md`，定稿时产出）与 MCP 团队定稿。**前端 UI 链路说明（2026-09-02 流程重定）**：本模块前端由宿主业务系统承载，卡片视觉/交互决策写入本 PRD 与 ADR，无独立 UI/UX 设计文档链（旧 `designs/customer-profile/` 产物已归档至 `.scratch/archive/designs/customer-profile/`；`skill.md` 镜像移至 `plans/customer-profile/skill.md`）
+6. **MCP 工具（Q8→Q24；v1.2 复核修订）**：下游最终 1 个工具——**复用既有 `customer detail` 命令**（MCP 脱敏接口 `/outer/mcp/customer/profile/detail`，两表合并），出参**含消费状态字段**（是否有已支付订单，口径归数据属主）与脱敏布尔信号（是否有联系方式/是否有姓名），已覆盖 v1.1 脱敏契约全部字段，**下游无需新增开发**；出参为**文案形态**（枚举命中映射表显文案、空值普通字段 `-` / 渠道字段 `--`、布尔「是/否」，出参参考见 ehub skill `customer/references/customer-detail.md`）；原「注册未消费清单」工具作废（池发现权归老系统，Q16）；正式契约随 spec（`.scratch/customer-profile/spec.md`，定稿时产出）与 MCP 团队定稿。**前端 UI 链路说明（2026-09-02 流程重定）**：本模块前端由宿主业务系统承载，卡片视觉/交互决策写入本 PRD 与 ADR，无独立 UI/UX 设计文档链（旧 `designs/customer-profile/` 产物已归档至 `.scratch/archive/designs/customer-profile/`；`skill.md` 镜像移至 `./skill.md`）
 7. **PII 边界（Q15 沿用画像域基线；2026-08-27 数据契约脱敏修订）**：终端消费者 PII 不进 AI 链路；数据工具出入参以平台 ID 与画像所需字段形态提供。**脱敏清单**：`username` / `nickname` / `first_name` / `chat_account` / `chat_account_type` / `reply_to_email` 等 PII 原值不出参——客户标识仅传 `customerId`；完整度判定所需信号以布尔形态由下游计算回传（`hasContactWay` / `hasFirstName`）；`company`（业务属性）、`country`（英文名码如 US，粗粒度区域非住址）与注册区域（省级中文描述）保留原值
 
 ### 触发与并发
@@ -68,7 +68,7 @@
 
 ### AI 分析与输出
 
-12. **Agent 宿主（Q15 沿用）**：百炼非流式 `Application.call`；skill 配置于百炼侧，全文镜像本仓库为单一事实源（PR review 维护 + 手动同步百炼，镜像落 `plans/customer-profile/skill.md`）
+12. **Agent 宿主（Q15 沿用）**：百炼非流式 `Application.call`；skill 配置于百炼侧，全文镜像本仓库为单一事实源（PR review 维护 + 手动同步百炼，镜像落 `./skill.md`）
 13. **评分分工（Q15/Q20 沿用）**：`infoCompleteness` 规则计算（恒定可解释），其余三项 AI 综合判断——AI 不得计算完整度，完整度不入 skill 输出 schema；完整度计算消费 `customer detail` 文案出参，按空值约定解析（空值 `-`/`--` 记未填、布尔按「是/否」、枚举未命中显原始值），解析口径随 spec 定稿锁定（`.scratch/customer-profile/spec.md`）
 14. **输出 schema（Q15 沿用）**：固定枚举强校验——`leadQuality` 高/中/低、`intentHeat` 热/温/冷、`followPriority` P0/P1/P2/P3、`reading` ≤300 字、`strategy` ≤300 字、`script` 2–3 条（skill v1.1 起多条输出，每条独立可用、单条 ≤200 字合计 ≤500 字；落库形态——单串拼接或数组——随 spec 定稿定，数组化正式化 → v2）；skill 硬约束：**禁止虚构客户未表现出的意向信号**、禁止承诺具体价格/收益数字/时效
 15. **策略按转化阶段硬分流（Q14）**：阶段判定来自实时数据（绑店状态），不由 AI 猜——未绑店 → 促绑店策略+话术；已绑店未首单 → 促首单策略+话术
@@ -140,4 +140,4 @@
 
 **开发顺序建议**：PRD 定稿 → spec（`/to-spec`，`.scratch/customer-profile/spec.md`）→ 契约对齐（spec 与 MCP 团队 + 老系统检索接口字段确认）→ 工单（`/to-tickets`）→ 开发（接口 mock 先行，宿主侧并行）。
 
-**skill 草案**：v1.0 已落 `plans/customer-profile/skill.md`（评估规则 + 输出内容契约 + 红线；**不约束输出形态**，markdown/JSON/网页由调用方决定；用户拟整合进 ehub skill）。整合时建议：ehub 入口「检索引导」加「画像分析」一行指向本 skill；`infoCompleteness` 仍归系统规则计算，skill 不输出。
+**skill 草案**：v1.0 已落 `./skill.md`（评估规则 + 输出内容契约 + 红线；**不约束输出形态**，markdown/JSON/网页由调用方决定；用户拟整合进 ehub skill）。整合时建议：ehub 入口「检索引导」加「画像分析」一行指向本 skill；`infoCompleteness` 仍归系统规则计算，skill 不输出。

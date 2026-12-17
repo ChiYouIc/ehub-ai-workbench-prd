@@ -44,7 +44,7 @@
 | Q20 | 完整度基准 | 四层：问卷五项（约 60%）/ 联系方式 / 基础档案 / 绑店；分值 requirements 阶段定 | 按推荐 |
 | Q21 | 冷启动语义与验收 | 照常分析不设门槛（速读声明数据有限）+ 新五条验收 | 按推荐 |
 | Q22 | v2 边界清单 | 照单全收（8 项，见下） | 按推荐 |
-| Q23 | 文档落地 | A：新 PRD = `plans/customer-profile/customer-profile-prd.md`；requirements 落 `requirements/customer-profile/` 根（01–05）；旧 sales/ops 文档全部加「已废弃」标头保留；CONTEXT.md/GLOSSARY 随新 PRD 定稿重写同步 | 按推荐 |
+| Q23 | 文档落地 | A：新 PRD = `./customer-profile-prd.md`；requirements 落 `requirements/customer-profile/` 根（01–05）；旧 sales/ops 文档全部加「已废弃」标头保留；CONTEXT.md/GLOSSARY 随新 PRD 定稿重写同步 | 按推荐 |
 
 ### Round 4 — 老系统集成引发的分叉
 

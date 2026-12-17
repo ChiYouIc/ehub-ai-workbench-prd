@@ -1,6 +1,6 @@
 # AI 对话 — 交互草图 / 信息架构
 
-> 模块：ai-chat ｜ 关联：PRD 母本 `plans/ai-chat-sse-prd.md`（v1.2）｜ 需求 `requirements/ai-chat/01~05` ｜ 状态：**定稿 r3（2026-08-25，新增 P6 思考与工具调用 v2 预览画板）**
+> 模块：ai-chat ｜ 关联：PRD 母本 `../../2026/ai-chat-sse/ai-chat-sse-prd.md`（v1.2）｜ 需求 `requirements/ai-chat/01~05` ｜ 状态：**定稿 r3（2026-08-25，新增 P6 思考与工具调用 v2 预览画板）**
 >
 > 🖊 **草图文件**：`ai-chat-wireframe.pen`（同目录）——P1/P2/P3 + 错误 toast 四画板，与本文 §3 一一对应；色彩 token 遵循 `../ui-baseline.md` §2。
 >
@@ -174,7 +174,7 @@
 
 ### 3.6 P6 思考与工具调用（⚠️ v2 预览画板）
 
-> **v2 预留**：百炼 Agent 不支持思考/工具调用中间步骤展示；本画板为自研 Agent 时的 UI 预览。PRD 预留决策 #21~23（`plans/ai-chat-sse-prd.md` Implementation Decisions）。
+> **v2 预留**：百炼 Agent 不支持思考/工具调用中间步骤展示；本画板为自研 Agent 时的 UI 预览。PRD 预留决策 #21~23（`../../2026/ai-chat-sse/ai-chat-sse-prd.md` Implementation Decisions）。
 
 ```
 ┌──────────────────────────────────────────────────┐

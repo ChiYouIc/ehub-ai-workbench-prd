@@ -1,7 +1,7 @@
 # Design — 会话组与对话内容管理 v1
 
-> 关联：PRD 母本 `plans/chat-conversation-management-prd.md` (v1.0) ｜ 需求 `requirements/chat-conversation/01~05` ｜ Spec `specs/chat-conversation-spec.md` ｜ 状态：**v1.0（已定版，2026-08-20）**
-> 关联补充：`plans/chat-conversation-content-prd.md`（会话内容只读查询 v1.0）——历史查询接口与本文 §2.1/§3 所述**为同一接口**，由本文设计承接，不另立平行设计。
+> 关联：PRD 母本 `../../2026/chat-conversation-management/chat-conversation-management-prd.md` (v1.0) ｜ 需求 `requirements/chat-conversation/01~05` ｜ Spec `specs/chat-conversation-spec.md` ｜ 状态：**v1.0（已定版，2026-08-20）**
+> 关联补充：`../../2026/chat-conversation-content/chat-conversation-content-prd.md`（会话内容只读查询 v1.0）——历史查询接口与本文 §2.1/§3 所述**为同一接口**，由本文设计承接，不另立平行设计。
 >
 > 本文描述 v1 的目标设计，使用深模块（deep module）/接口/seam 词汇。决策可溯源至母本访谈问题号（Qxx）。
 >

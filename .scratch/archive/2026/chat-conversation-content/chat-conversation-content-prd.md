@@ -2,7 +2,7 @@
 
 > 状态：**v1.0（已定版）** — 2026-08-20
 > 决策记录：Q1–Q5 已于 2026-08-20 访谈确认（用户采纳全部推荐答案），草案经用户终审通过，定版 v1.0。
-> 前置母本：`plans/ai-chat-sse-prd.md`（AI Chat v1，内容由 chat 接口落库）；`plans/chat-conversation-management-prd.md`（会话组管理，删除随会话组）。
+> 前置母本：`../ai-chat-sse/ai-chat-sse-prd.md`（AI Chat v1，内容由 chat 接口落库）；`../chat-conversation-management/chat-conversation-management-prd.md`（会话组管理，删除随会话组）。
 > 定位：本 PRD **范围极小**——会话内容**只读查询**。内容创建在 chat 接口，删除随会话组，本模块仅补查询能力。
 
 ## Problem Statement

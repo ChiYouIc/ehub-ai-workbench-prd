@@ -116,7 +116,7 @@ _避免_：ThreadLocal 透传（未明确机制的说法）
 
 **用户画像领域（原客户画像领域）**：
 
-> 现役模块为「用户画像（customer-profile，新用户转化）」，决策溯源见 `plans/customer-profile/customer-profile-interview.md`（Q1–Q28）。原 customer-profile-sales / customer-profile-ops 两模块已于 2026-08-26 废弃、2026-08-27 删除（git 历史可溯）。
+> 现役模块为「用户画像（customer-profile，新用户转化）」，决策溯源见 `.scratch/archive/2026/customer-profile/customer-profile-interview.md`（Q1–Q28）。原 customer-profile-sales / customer-profile-ops 两模块已于 2026-08-26 废弃、2026-08-27 删除（git 历史可溯）。
 
 ## 客户卡点定位域（ehub，spec：customer-profile-stuck-locator）
 
@@ -155,7 +155,7 @@ _避免_：AI 动作、处置建议（自由文本时代的说法）
 _避免_：规则命中（口径含糊）、命中规则（倒装易与配置本身混淆）
 
 **AI 监控分析表（AI Monitor Analysis Table）**：
-国际物流监控场景专用的 AI 分析落库表，建在 tenant 库；每单仅最新一版，覆盖式写入；分析执行与查询接口归 ehub-ai-workbench 服务。决策溯源见 `plans/intl-after-sales-monitor-p1-interview.md`（Q18–Q21、Q28–Q36）与 `docs/adr/0001-intl-logistics-ai-analysis-migration.md`。
+国际物流监控场景专用的 AI 分析落库表，建在 tenant 库；每单仅最新一版，覆盖式写入；分析执行与查询接口归 ehub-ai-workbench 服务。决策溯源见 `.scratch/archive/2026/intl-after-sales-monitor-p1/intl-after-sales-monitor-p1-interview.md`（Q18–Q21、Q28–Q36）。
 _避免_：ai_task_progress 国际监控部分（已停写）
 
 **数据工具（Data Tool）**：

@@ -1,8 +1,8 @@
 # Spec: 国际端售后监控第一期（AI 建议动作标准化 × 售后命中标记 × 人工比对 × AI 分析迁 workbench）
 
 Status: ready-for-agent
-Source PRD: `plans/intl-after-sales-monitor-p1-prd.md`（v0.5，2026-09-17）
-决策溯源: `plans/intl-after-sales-monitor-p1-interview.md`（Q1–Q41）；架构决策 `docs/adr/0001-intl-logistics-ai-analysis-migration.md`
+Source PRD: `./intl-after-sales-monitor-p1-prd.md`（v0.5，2026-09-17）
+决策溯源: `./intl-after-sales-monitor-p1-interview.md`（Q1–Q41）；架构取舍与否决备选见 `./intl-after-sales-monitor-p1-prd.md` Implementation Decisions「能力迁移」条
 Created: 2026-09-17
 Workspace: ehub（迁出侧 + 命中标记）/ ehub-ai-workbench（迁入侧）/ ehub-web（网关路由 + 前端）/ ehub-ai-workbench-prd（本 spec）
 
@@ -22,7 +22,7 @@ Workspace: ehub（迁出侧 + 命中标记）/ ehub-ai-workbench（迁入侧）/
 四件事，围绕「动作」这个统一语言，AI 分析侧整体落 ehub-ai-workbench：
 
 1. **AI 建议动作标准化**：重写国际物流监控 AI 分析提示词与输出结构，AI 从 9 项约定动作词表中给出**多选**建议动作（独立字段，不再自由文本）+ 风险等级，保留生产现有 6 字段输出；建议动作任一项越出词表视为解析失败
-2. **AI 分析能力迁 workbench**（ADR-0001）：MQ 消费（ehub 发布侧改发 `ai.analysis` 交换机、新路由键 `analysis.monitor.intl-logistics`）+ 定时全量扫描 + 分析执行 + AI 监控分析新表（tenant 库，建议动作独立字段，每单仅最新覆盖式）+ 分析结果查询接口（含 intIndex 列表查询）全部归 workbench；发布即切换，存量重分析，稳定后删 ehub 旧链路
+2. **AI 分析能力迁 workbench**（Q28–Q37）：MQ 消费（ehub 发布侧改发 `ai.analysis` 交换机、新路由键 `analysis.monitor.intl-logistics`）+ 定时全量扫描 + 分析执行 + AI 监控分析新表（tenant 库，建议动作独立字段，每单仅最新覆盖式）+ 分析结果查询接口（含 intIndex 列表查询）全部归 workbench；发布即切换，存量重分析，稳定后删 ehub 旧链路
 3. **售后命中标记**：监控同步 job（仍归 ehub）执行时对每条监控数据计算命中的售后配置，以 JSON 快照落监控表
 4. **监控列表展示与筛选**：intIndex 列表查询迁 workbench（同库 join 监控表与分析表），新增一列并排展示售后命中动作 tag 与 AI 建议动作 tag，**不自动判一致性**，人工比对；支持按 AI 建议动作筛选
 

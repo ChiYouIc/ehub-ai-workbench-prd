@@ -3,7 +3,7 @@
 > 状态：**v1.5（定稿待评审）** — 2026-11-04（v1.1：LLM 输入明确为纯文本 Markdown；v1.2：计算链路改为「定时任务 → MQ → 异步消费」，并预留指定客户分析接口；v1.3：LLM 输出 schema 重估为「风险等级 + 履约异常概览 3-5 条 + 简短线索速读」，客户信息改由 DB 直查；v1.4：给出 `ai_customer_stuck_point` 建表结构；v1.5：表粒度收敛为**每客户一条**，删除单笔订单粒度字段）
 > 需求来源：TAPD 需求 1136062570001009667《【功能完善】AI工作台客户画像增加卡点定位》
 > **范围约定（用户 2026-11-04 确认）**：本 PRD **只覆盖 TAPD 评论区内容**——两条评论定义的「付款异常」「履约异常」两类异常（体现在**一个合并展示板块**中）+ 三条 SQL 取数逻辑（评论 2）；**需求正文中「AI 驱动 / 卡点定位 / 售前售中售后 / 抽样试跑」等描述不在本次范围**，另议。
-> 前置母本：`plans/customer-profile/customer-profile-prd.md`（画像域共同模式：行级抢占、token 审计、覆盖式 upsert、强校验失败即弃）与 `plans/customer-profile/customer-profile-interview.md`（Q1–Q28）
+> 前置母本：`../customer-profile/customer-profile-prd.md`（画像域共同模式：行级抢占、token 审计、覆盖式 upsert、强校验失败即弃）与 `../customer-profile/customer-profile-interview.md`（Q1–Q28）
 > 决策来源：本 PRD 无独立 Grilling 记录，决策来自**用户 2026-11-04 澄清 + 工程现状核实**，逐条见「决策来源」列
 > 实现落点：**后端 `ehub-dev/ehub-ai-workbench`，前端 `ehub-web`**（具体工程目录在拆工单时提供）
 
