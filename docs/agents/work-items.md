@@ -15,10 +15,18 @@
 - spec 头部与 PRD 母本互链：`PRD: plans/<feature>-prd.md (vX.Y)`；涉及 ADR 的决策互链 `docs/adr/NNNN-*.md`
 - **完成收敛**：实现并入代码仓库后，spec 头部 `Status:` 改为 `done`（注明日期、commit、验收口径），工单逐项勾选验收清单并在 `Status:` 行记完成态（规范无独立 done 标签，完成态以 `ready-for-agent → 已完成（日期）` 表达）
 
+## 活跃特性
+
+| 特性 | PRD | spec | 工单 | 状态 |
+|---|---|---|---|---|
+| 托管工单分析 | [plans/managed-work-order-analysis-prd.md](../plans/managed-work-order-analysis-prd.md)（v1.5） | [`.scratch/managed-work-order-analysis/spec.md`](../.scratch/managed-work-order-analysis/spec.md) | 01–04 完成，05 ready-for-agent | v1 收敛 done（2026-12-23）；未归档（05 在途、`payload` 回退待提交） |
+| 百炼 Memory Store 查看 | [plans/bailian-memory-store-viewer-prd.md](../plans/bailian-memory-store-viewer-prd.md)（v1.0） | [`.scratch/bailian-memory-store-viewer/spec.md`](../.scratch/bailian-memory-store-viewer/spec.md) | 01–05 已拆（02 / 03 可并行） | spec `ready-for-agent`，工单待实现 |
+
 ## 已完成特性（收敛记录）
 
 | 特性 | spec | 状态 | 实现落点 | 外部回写 |
 |---|---|---|---|---|
+| 托管工单分析（v1 提交链路） | `.scratch/managed-work-order-analysis/spec.md`（未归档，05 在途） | done（2026-12-23；真实凭证验收待跑） | ehub-ai-workbench master `f1f3d476`（工单 01–04；`payload` 回退改动待提交） | —（TAPD 9955 未回写） |
 | 已退款产品自动拆单并下架订单 | `.scratch/archive/2026/refunded-sku-split-takeoff/spec.md` | done（2026-09-14） | ehub develop commit `0ed750f8ed`（工单 01–03） | TAPD 需求 1136062570001008539，评论 `1136062570001012396` |
 | 供应商收款账户支付宝对公限制 | `.scratch/archive/2026/offline-payment-private-account-gate/spec.md` | done（2026-09-14） | ehub-web develop commit `5acc66c99`/`336478141`/`233c18822`（工单 01–02） | TAPD 需求 1136062570001009401，评论 `1136062570001012403` |
 
