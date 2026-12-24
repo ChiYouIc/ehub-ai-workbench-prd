@@ -30,6 +30,24 @@ _避免_：与 sessionId 混用
 百炼官方 Java SDK，本系统通过其 `Application.streamCall` 发起流式调用。
 _避免_：手写 OkHttp+SSE（老项目旧方案，已废弃）
 
+## 托管工单分析域（ehub，PRD：managed-work-order-analysis）
+
+**托管会话（Managed Session）**：
+百炼托管 Agent 的一次独立运行实例，标识 `sesn_xxx`，创建时快照 Agent 版本并挂载资源。本系统以提交方式驱动，投递后按会话 ID 回看终态。
+_避免_：sessionId（那是百炼 Agent 应用的多轮上下文标识）、会话组（那是本系统的对话主题）
+
+**托管任务日志（Managed Task Log Entry）**：
+托管 Agent 一次执行在 `ai_agent_invoke_log` 中的一行，`trace_id` 为工作台生成的调用链路 ID，`app_code` 标识任务类型。该表不扩域内入参列——会话 ID 在 `response_json` 的 `extra.sessionId`，域内入参不单独落库。
+_避免_：状态表（它复用调用日志，不是独立表）、分析批次
+
+**工单分析任务（Work-Order Analysis Task）**：
+托管任务在工单域的实例，`app_code = work_order_analysis`；入参（时间窗 / 工单 ID 列表）由提交入口即时解析，不额外落库存储。
+_避免_：托管任务（那是通用概念）、长任务（泛称）
+
+**记忆实体 ID（entity_id）**：
+百炼记忆库中按实体隔离的标识，挂载 `memory_library` 时指定，决定本次分析写入哪个实体的记忆空间。
+_避免_：账号 ID（本版本手动填写，不一定是账号）、memoryId（那是另一个概念）
+
 ## 本系统领域模型
 
 **会话组（Conversation）**：
